@@ -1,5 +1,9 @@
 import { useState, useRef, useEffect } from "react";
-import pantherImg from "../imports/ChatGPT_Image_11_ago_2026__11_03_30.png";
+import { Moneda } from "./richy/Moneda";
+import { useProgress, currencySymbol, loadMovements, spentInWeek, money, todayKey } from "./richy/store";
+import { StudyTab } from "./richy/study/StudyTab";
+import { QuickLog } from "./richy/registro/QuickLog";
+import { DayClose } from "./richy/registro/DayClose";
 import {
   Home, TrendingUp, BookOpen, PieChart, Target, Flame, Star, Zap,
   ChevronRight, ArrowUpRight, ArrowDownRight, Lock, CheckCircle, Play,
@@ -16,42 +20,8 @@ import {
 
 // ─── Panther SVG ──────────────────────────────────────────────────────────────
 function PantherLogo({ size = 40 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 80 80" fill="none">
-      <rect x="26" y="2" width="28" height="20" rx="3" fill="#1a0a2e" />
-      <rect x="26" y="18" width="28" height="4" rx="1" fill="#f59e0b" />
-      <rect x="18" y="22" width="44" height="5" rx="2.5" fill="#0f0520" />
-      <rect x="30" y="5" width="3" height="11" rx="1.5" fill="#2d1654" opacity="0.6" />
-      <polygon points="20,34 15,24 28,28" fill="#2d1654" />
-      <polygon points="60,34 65,24 52,28" fill="#2d1654" />
-      <polygon points="20,33 17,26 26,29" fill="#ec4899" opacity="0.55" />
-      <polygon points="60,33 63,26 54,29" fill="#ec4899" opacity="0.55" />
-      <ellipse cx="40" cy="51" rx="22" ry="20" fill="#1a0a2e" />
-      <ellipse cx="40" cy="51" rx="20" ry="18" fill="#2d1654" />
-      <ellipse cx="40" cy="55" rx="11" ry="9" fill="#1c0d3a" opacity="0.5" />
-      <circle cx="49" cy="47" r="7" stroke="#f59e0b" strokeWidth="1.8" fill="none" />
-      <path d="M55.5 51 Q59 55 60 62" stroke="#f59e0b" strokeWidth="1.3" fill="none" strokeLinecap="round" opacity="0.75" />
-      <ellipse cx="31" cy="47" rx="5" ry="5" fill="#f0e6ff" />
-      <ellipse cx="49" cy="47" rx="5" ry="5" fill="#f0e6ff" />
-      <ellipse cx="31" cy="47" rx="3" ry="3.5" fill="#7c3aed" />
-      <ellipse cx="49" cy="47" rx="3" ry="3.5" fill="#6d28d9" />
-      <circle cx="31" cy="46" r="1.4" fill="#0f0520" />
-      <circle cx="49" cy="46" r="1.4" fill="#0f0520" />
-      <circle cx="32" cy="45.2" r="0.7" fill="white" />
-      <circle cx="50" cy="45.2" r="0.7" fill="white" />
-      <ellipse cx="40" cy="54" rx="3" ry="2" fill="#ec4899" opacity="0.9" />
-      <path d="M36 57 Q40 61 45 57.5" stroke="#ec4899" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity="0.85" />
-      <line x1="16" y1="52" x2="32" y2="54" stroke="#c4b5fd" strokeWidth="0.9" opacity="0.45" />
-      <line x1="16" y1="56" x2="32" y2="56" stroke="#c4b5fd" strokeWidth="0.9" opacity="0.45" />
-      <line x1="64" y1="52" x2="48" y2="54" stroke="#c4b5fd" strokeWidth="0.9" opacity="0.45" />
-      <line x1="64" y1="56" x2="48" y2="56" stroke="#c4b5fd" strokeWidth="0.9" opacity="0.45" />
-      <ellipse cx="22" cy="54" rx="5" ry="3" fill="#ec4899" opacity="0.2" />
-      <ellipse cx="58" cy="54" rx="5" ry="3" fill="#ec4899" opacity="0.2" />
-      <polygon points="32,71 39,67 39,75" fill="#f59e0b" />
-      <polygon points="48,71 41,67 41,75" fill="#f59e0b" />
-      <ellipse cx="40" cy="71" rx="2.5" ry="3.5" fill="#d97706" />
-    </svg>
-  );
+  // Mascota temporal: la moneda de Richy (la pantera se retomará más adelante)
+  return <Moneda size={size * 0.9} mood="neutral" />;
 }
 
 function PawPrint({ opacity = 0.06 }: { opacity?: number }) {
@@ -291,19 +261,7 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
         justifyContent: "center",
         width: "100%",
       }}>
-        <img
-          src={pantherImg}
-          alt="Richy"
-          style={{
-            width: "72%",
-            maxWidth: "300px",
-            height: "auto",
-            display: "block",
-            objectFit: "contain",
-            mixBlendMode: "lighten",
-            filter: "drop-shadow(0 16px 48px rgba(88,28,220,0.22))",
-          }}
-        />
+        <Moneda size={200} mood="feliz" />
       </div>
 
       <div style={{ flex: "0 0 40px" }} />
@@ -797,7 +755,13 @@ const cardElevated = {
 } as const;
 
 // ─── TAB: INICIO ─────────────────────────────────────────────────────────────
-function HomeTab({ userData, streak, xp }: { userData: OnboardingData | null; streak: number; xp: number }) {
+function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog, onDayClose }: {
+  userData: OnboardingData | null; streak: number; xp: number; sym: string; movVersion: number;
+  dayClosedToday: boolean; onLog: () => void; onDayClose: () => void;
+}) {
+  const movements = loadMovements(); void movVersion;
+  const weekSpent = spentInWeek(movements);
+  const isEvening = new Date().getHours() >= 18;
   const noSavings = !userData?.savings || userData.savings === "Sin ahorros";
   const country = userData?.country ?? "México";
   const currency = currencyData[country]?.currency ?? "MXN";
@@ -833,6 +797,18 @@ function HomeTab({ userData, streak, xp }: { userData: OnboardingData | null; st
 
   return (
     <div className="space-y-3 pt-1">
+      {/* Cierre del día */}
+      {!dayClosedToday && (
+        <button onClick={onDayClose} className="w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-left"
+          style={{ background: isEvening ? "rgba(124,58,237,0.18)" : "rgba(255,255,255,0.03)", border: `1px solid ${isEvening ? "rgba(167,139,250,0.5)" : "rgba(255,255,255,0.06)"}` }}>
+          <Moneda size={36} mood="pensando" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold" style={{ color: "#ede8f5" }}>{isEvening ? "Cierra tu día en 10 segundos" : "Cierre del día"}</p>
+            <p className="text-xs" style={{ color: "#9c8ab8" }}>¿Gastaste algo hoy? También cuenta para tu racha.</p>
+          </div>
+          <ChevronRight className="w-4 h-4" style={{ color: "#9c8ab8" }} />
+        </button>
+      )}
 
       {/* Patrimonio — estado honesto */}
       <div className="rounded-2xl px-6 pt-8 pb-6 relative overflow-hidden"
@@ -868,17 +844,17 @@ function HomeTab({ userData, streak, xp }: { userData: OnboardingData | null; st
             </p>
           </div>
           <div className="rounded-xl px-4 py-3" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
-            <p className="text-xs mb-1.5" style={{ color: "#6b5f85" }}>Gastos registrados</p>
-            <p className="text-sm font-semibold" style={{ color: "#6b5f85", fontFamily: "'Manrope', sans-serif" }}>
-              Sin movimientos
+            <p className="text-xs mb-1.5" style={{ color: "#6b5f85" }}>Gastos esta semana</p>
+            <p className="text-sm font-semibold" style={{ color: weekSpent > 0 ? "#ede8f5" : "#6b5f85", fontFamily: "'Manrope', sans-serif" }}>
+              {weekSpent > 0 ? money(weekSpent, sym) : "Sin movimientos"}
             </p>
           </div>
         </div>
 
         {/* Setup CTA */}
-        <button className="w-full mt-4 py-3 rounded-xl text-sm font-semibold text-white transition-all"
+        <button onClick={onLog} className="w-full mt-4 py-3 rounded-xl text-sm font-semibold text-white transition-all"
           style={{ background: "rgba(124,58,237,0.25)", border: "1px solid rgba(124,58,237,0.4)" }}>
-          + Registrar primer movimiento
+          {movements.length > 0 ? "+ Anotar gasto" : "+ Registrar primer movimiento"}
         </button>
       </div>
 
@@ -999,7 +975,7 @@ function HomeTab({ userData, streak, xp }: { userData: OnboardingData | null; st
           <p className="text-sm text-center" style={{ color: "#6b5f85" }}>
             Aún no hay movimientos registrados.<br />Empieza registrando un ingreso o gasto.
           </p>
-          <button className="px-5 py-2 rounded-xl text-xs font-semibold text-white"
+          <button onClick={onLog} className="px-5 py-2 rounded-xl text-xs font-semibold text-white"
             style={{ background: "#7c3aed" }}>
             + Agregar movimiento
           </button>
@@ -3288,7 +3264,6 @@ const tabs = [
 
 // ─── ROOT APP ─────────────────────────────────────────────────────────────────
 const STORAGE_KEY = "richy_user_v1";
-const PROGRESS_KEY = "richy_progress_v1";
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
@@ -3298,10 +3273,13 @@ export default function App() {
   const [richyOpen, setRichyOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [mentorCompleted, setMentorCompleted] = useState(false);
-  // Progreso compartido por todas las pantallas (XP y racha), guardado en el dispositivo
-  const [xp, setXp] = useState<number>(() => { try { return Number(localStorage.getItem(PROGRESS_KEY + "_xp")) || 0; } catch { return 0; } });
-  const [streak] = useState<number>(() => { try { return Number(localStorage.getItem(PROGRESS_KEY + "_streak")) || 1; } catch { return 1; } });
-  useEffect(() => { try { localStorage.setItem(PROGRESS_KEY + "_xp", String(xp)); localStorage.setItem(PROGRESS_KEY + "_streak", String(streak)); } catch {} }, [xp, streak]);
+  // Progreso compartido (XP, racha, garras, lecciones), guardado en el dispositivo
+  const progress = useProgress();
+  const xp = progress.p.xp;
+  const streak = progress.p.streak;
+  const [logOpen, setLogOpen] = useState<false | "today" | "yesterday">(false);
+  const [dayCloseOpen, setDayCloseOpen] = useState(false);
+  const [movVersion, setMovVersion] = useState(0);
 
   // Load persisted user data on first render
   useEffect(() => {
@@ -3338,16 +3316,18 @@ export default function App() {
   }
 
   const name = userData?.name ?? "Magnate";
+  const sym = currencySymbol(userData?.country);
+  const dayClosedToday = progress.p.dayClosed === todayKey();
 
   const renderTab = () => {
     switch (activeTab) {
-      case "home": return <HomeTab userData={userData} streak={streak} xp={xp} />;
+      case "home": return <HomeTab userData={userData} streak={streak} xp={xp} sym={sym} movVersion={movVersion} dayClosedToday={dayClosedToday} onLog={() => setLogOpen("today")} onDayClose={() => setDayCloseOpen(true)} />;
       case "finanzas": return <FinanzasTab />;
       case "metas": return <MetasTab />;
       case "invertir": return <InvertirTab />;
-      case "aprende": return <AprendeTab xpTotal={xp} setXpTotal={setXp} streak={streak} />;
+      case "aprende": return <StudyTab api={progress} sym={sym} />;
       case "perfil": return <PerfilTabView onOpenProfile={() => setProfileOpen(true)} onBackToHome={() => setActiveTab("home")} />;
-      default: return <HomeTab userData={userData} streak={streak} xp={xp} />;
+      default: return <HomeTab userData={userData} streak={streak} xp={xp} sym={sym} movVersion={movVersion} dayClosedToday={dayClosedToday} onLog={() => setLogOpen("today")} onDayClose={() => setDayCloseOpen(true)} />;
     }
   };
 
@@ -3369,6 +3349,11 @@ export default function App() {
             </div>
           </button>
           <div className="flex items-center gap-2">
+            <button onClick={() => setLogOpen("today")} aria-label="Anotar gasto"
+              className="w-8 h-8 rounded-xl flex items-center justify-center"
+              style={{ background: "#7c3aed" }}>
+              <Plus className="w-4 h-4" style={{ color: "#ffffff" }} />
+            </button>
             <div className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5"
               style={{ background: "rgba(249,115,22,0.08)", border: "1px solid rgba(249,115,22,0.15)" }}>
               <Flame className="w-3 h-3" style={{ color: "#f97316" }} />
@@ -3442,6 +3427,16 @@ export default function App() {
           startWithMentor={!mentorCompleted}
           onMentorComplete={() => setMentorCompleted(true)}
         />
+      )}
+      {logOpen && (
+        <QuickLog sym={sym} yesterday={logOpen === "yesterday"} onClose={() => setLogOpen(false)}
+          onSaved={() => { progress.markActive(5); setMovVersion(v => v + 1); }} />
+      )}
+      {dayCloseOpen && (
+        <DayClose sym={sym} onClose={() => setDayCloseOpen(false)}
+          onClosed={() => { progress.update(p => ({ ...p, dayClosed: todayKey() })); progress.markActive(5); setDayCloseOpen(false); setMovVersion(v => v + 1); }}
+          onOpenLog={() => { setDayCloseOpen(false); setLogOpen("today"); }}
+          onOpenYesterday={() => { setDayCloseOpen(false); setLogOpen("yesterday"); }} />
       )}
       {profileOpen && <ProfileSheet onClose={() => setProfileOpen(false)} userName={name} xp={xp} streak={streak} />}
     </div>
