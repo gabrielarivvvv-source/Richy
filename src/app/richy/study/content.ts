@@ -143,10 +143,50 @@ const unit3: Unit = {
   ],
 };
 
-const lockedUnits = ["El presupuesto", "El ahorro", "Fondo de emergencia", "El interés", "Crédito y tarjetas", "Salir de deudas", "Metas y plan financiero"];
+const unit4: Unit = {
+  id: "s1u4", title: "El presupuesto", lessons: [
+    { id: "s1u4l1", title: "Qué es un presupuesto", exercises: [
+      { kind: "choice", prompt: "¿Qué es un presupuesto?", options: ["Un plan de cuánto vas a gastar y ahorrar con tu ingreso", "Una lista de cosas que quieres comprar", "Un préstamo del banco"], answer: 0, explain: "Es decidir antes de que llegue el dinero a dónde va cada parte." },
+      { kind: "truefalse", prompt: "Un presupuesto solo sirve para quien gana mucho dinero.", answer: false, explain: "Cuanto menos dinero hay, más importa saber a dónde va cada parte." },
+      { kind: "number", prompt: "Tu ingreso es {m}5,000 y ya asignaste {m}4,200 a gastos. ¿Cuánto queda sin asignar?", answer: 800, money: true, explain: "5,000 − 4,200 = {m}800. Lo ideal es darle un destino, como ahorro o una meta." },
+      { kind: "choice", prompt: "Al hacer tu presupuesto, ¿qué cubres primero?", options: ["Necesidades y gastos fijos", "Salidas y gustos", "Lo que sobre al final del mes"], answer: 0, explain: "Primero lo que no puedes dejar de pagar; después el ahorro y los gustos." },
+      { kind: "choice", tag: "PIENSA COMO ANALISTA", context: "Ana hace su presupuesto el día 1, pero no lo vuelve a ver en todo el mes.", prompt: "¿Qué le falta?", options: ["Revisarlo cada semana y ajustar", "Hacerlo más detallado", "Nada, ya está bien"], answer: 0, explain: "Un presupuesto es un plan vivo. Revisarlo cada semana te deja corregir a tiempo." },
+    ] },
+    { id: "s1u4l2", title: "La regla 50/30/20", exercises: [
+      { kind: "choice", prompt: "En la regla 50/30/20, ¿a qué va el 50%?", options: ["Necesidades", "Deseos", "Ahorro"], answer: 0, explain: "50% necesidades, 30% deseos, 20% ahorro o pago de deudas." },
+      { kind: "number", prompt: "Tu ingreso neto es {m}6,000. Según la regla, ¿cuánto va a necesidades?", answer: 3000, money: true, explain: "50% de 6,000 = {m}3,000." },
+      { kind: "number", prompt: "Con el mismo ingreso de {m}6,000, ¿cuánto va al ahorro (20%)?", answer: 1200, money: true, explain: "20% de 6,000 = {m}1,200." },
+      { kind: "classify", prompt: "¿Va al 50 (necesidades) o al 30 (deseos)?", bins: ["Necesidades", "Deseos"], items: [{ label: "Alquiler", bin: 0 }, { label: "Cine", bin: 1 }, { label: "Transporte al trabajo", bin: 0 }, { label: "Suscripción de música", bin: 1 }], explain: "Necesidades son lo indispensable; deseos, lo que mejora tu vida pero puede esperar." },
+      { kind: "truefalse", prompt: "La regla 50/30/20 se puede ajustar según tu situación.", answer: true, explain: "Es un punto de partida. Si tus necesidades pasan del 50%, ajustas los otros porcentajes." },
+    ] },
+    { id: "s1u4l3", title: "Límites por categoría", exercises: [
+      { kind: "choice", prompt: "¿Qué es un límite por categoría?", options: ["El máximo que decides gastar en algo cada mes", "Lo que el banco te deja gastar", "El precio más alto de una tienda"], answer: 0, explain: "Por ejemplo: comida {m}1,200 al mes. Te ayuda a ver si vas bien antes de que acabe el mes." },
+      { kind: "number", prompt: "Tu límite de comida es {m}1,200 al mes y el día 20 llevas {m}900. ¿Cuánto te queda?", answer: 300, money: true, explain: "1,200 − 900 = {m}300 para el resto del mes." },
+      { kind: "number", prompt: "Te quedan {m}300 para 10 días. ¿Cuánto puedes gastar por día?", answer: 30, money: true, explain: "300 ÷ 10 = {m}30 al día." },
+      { kind: "truefalse", prompt: "Si te pasas en una categoría, puedes compensar bajando otra ese mismo mes.", answer: true, explain: "El total es lo que importa: mover dinero entre categorías variables es parte de usar un presupuesto." },
+      { kind: "choice", tag: "PIENSA COMO ANALISTA", context: "Este mes te pasaste {m}200 en salidas.", prompt: "¿Qué haces?", options: ["Bajar {m}200 de otra categoría variable", "Pagar la diferencia con la tarjeta", "Ignorarlo"], answer: 0, explain: "Compensar con otra categoría mantiene el total sin endeudarte." },
+    ] },
+    { id: "s1u4l4", title: "Presupuesto con ingreso variable", exercises: [
+      { kind: "truefalse", prompt: "Con ingreso variable, conviene hacer el presupuesto base con tu mes más bajo.", answer: true, explain: "Así los gastos importantes siempre quedan cubiertos, aunque sea un mes flojo." },
+      { kind: "number", prompt: "Tus últimos meses fueron {m}3,000, {m}4,500 y {m}2,500. ¿Con qué monto haces tu presupuesto base?", answer: 2500, money: true, explain: "Con el más bajo, {m}2,500. Lo que ganes encima es extra." },
+      { kind: "number", prompt: "Tu base es {m}2,500 y este mes ganaste {m}3,700. ¿Cuánto extra puedes ahorrar?", answer: 1200, money: true, explain: "3,700 − 2,500 = {m}1,200 por encima de tu base." },
+      { kind: "truefalse", prompt: "Lo que ganes por encima de tu base puede ir a ahorro, deudas o metas.", answer: true, explain: "Así los meses buenos financian los malos y tus metas." },
+      { kind: "choice", tag: "PIENSA COMO ANALISTA", context: "Luis gana por comisión. En los meses buenos gasta todo y en los malos se endeuda.", prompt: "¿Qué le conviene?", options: ["Guardar el excedente de los meses buenos para los malos", "Pedir un préstamo cada mes malo", "Gastar menos solo en diciembre"], answer: 0, explain: "Un colchón propio evita pagar intereses en los meses bajos." },
+    ] },
+    { id: "s1u4l5", title: "Repaso de la unidad", exercises: [
+      { kind: "number", prompt: "Con un ingreso de {m}4,000, ¿cuánto va a deseos según la regla 50/30/20?", answer: 1200, money: true, explain: "30% de 4,000 = {m}1,200." },
+      { kind: "truefalse", prompt: "Un presupuesto que nunca revisas sirve de poco.", answer: true, explain: "Revisarlo es lo que te permite corregir a tiempo." },
+      { kind: "number", prompt: "Tu límite de transporte era {m}400 y gastaste {m}460. ¿Cuánto te pasaste?", answer: 60, money: true, explain: "460 − 400 = {m}60." },
+      { kind: "classify", prompt: "¿Necesidad o deseo?", bins: ["Necesidades", "Deseos"], items: [{ label: "Medicinas", bin: 0 }, { label: "Videojuego", bin: 1 }, { label: "Agua y luz", bin: 0 }, { label: "Vacaciones", bin: 1 }], explain: "Primero las necesidades; los deseos, con lo que el presupuesto permite." },
+      { kind: "choice", tag: "PIENSA COMO ANALISTA", context: "Tu presupuesto nunca te alcanza, mes tras mes.", prompt: "¿Qué revisas primero?", options: ["Si tus límites son realistas comparados con tus gastos reales", "Si puedes pedir más crédito", "Nada, los presupuestos no funcionan"], answer: 0, explain: "Muchas veces el plan no coincide con la realidad. Tus registros en Richy muestran cuánto gastas de verdad en cada categoría." },
+    ] },
+  ],
+};
+
+const lockedUnits = ["El ahorro", "Fondo de emergencia", "El interés", "Crédito y tarjetas", "Salir de deudas", "Metas y plan financiero"];
 
 export const SECTIONS: Section[] = [
-  { id: "s1", title: "Finanzas personales", units: [unit1, unit2, unit3, ...lockedUnits.map((t, i) => ({ id: `s1u${i + 4}`, title: t, lessons: [] }))] },
+  { id: "s1", title: "Finanzas personales", units: [unit1, unit2, unit3, unit4, ...lockedUnits.map((t, i) => ({ id: `s1u${i + 5}`, title: t, lessons: [] }))] },
   { id: "s2", title: "Fundamentos de contabilidad", units: [] },
   { id: "s3", title: "Registros contables", units: [] },
   { id: "s4", title: "Estados financieros", units: [] },
@@ -196,6 +236,20 @@ export const BONUS: Record<string, Bonus[]> = {
       { kind: "truefalse", prompt: "Recortar un gasto hormiga puede financiar una meta de ahorro.", answer: true, explain: "Lo que dejas de gastar en pequeño puede ir directo a tu meta." },
     ] },
     { id: "b-s1u3-numeros", kind: "numeros", title: "Tus gastos hormiga de la semana", minutes: 4, xp: 20, focus: "top" },
+  ],
+  s1u4: [
+    { id: "b-s1u4-debate", kind: "debate", title: "¿Presupuesto estricto o flexible?", minutes: 6, xp: 30,
+      intro: "Hay quien controla cada moneda y quien solo pone límites generales. Los dos funcionan para personas distintas.",
+      favor: ["Un presupuesto estricto evita sorpresas a fin de mes.", "Ayuda mucho cuando hay deudas o metas urgentes.", "Te obliga a conocer bien tus gastos."],
+      contra: ["Si es demasiado estricto, se abandona.", "La vida tiene imprevistos que no caben en una tabla.", "Un plan flexible que sigues vale más que uno perfecto que no sigues."],
+      question: "¿Cuál te va mejor hoy?", options: ["Estricto, con límite en cada categoría", "Flexible, con solo 3 o 4 límites grandes", "Empezar flexible y apretar con el tiempo"],
+      closing: "Prueba un mes con tu opción y revisa en Richy si te acercaste a tus límites." },
+    { id: "b-s1u4-mito", kind: "mito", title: "\u201cCon presupuesto ya no te puedes dar gustos\u201d", minutes: 3, xp: 15, exercises: [
+      { kind: "truefalse", prompt: "Tener un presupuesto significa no darte ningún gusto.", answer: false, explain: "La regla 50/30/20 reserva 30% para deseos: los gustos están planeados, no prohibidos." },
+      { kind: "truefalse", prompt: "Planear los gustos ayuda a disfrutarlos sin culpa.", answer: true, explain: "Si ya están en el presupuesto, sabes que no afectan tus necesidades ni tu ahorro." },
+      { kind: "number", prompt: "Con un ingreso de {m}3,000, ¿cuánto tienes para gustos al mes con la regla 50/30/20?", answer: 900, money: true, explain: "30% de 3,000 = {m}900." },
+    ] },
+    { id: "b-s1u4-numeros", kind: "numeros", title: "Tu semana contra tu presupuesto", minutes: 3, xp: 20, focus: "week" },
   ],
 };
 
