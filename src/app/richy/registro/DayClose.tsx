@@ -43,7 +43,7 @@ export function DayClose({ sym, onClose, onClosed, onOpenLog, onOpenYesterday }:
           <div style={{ marginTop: 14, padding: "12px 14px", borderRadius: 14, background: C.card }}>
             <p style={{ margin: 0, fontSize: 12, fontWeight: 800, color: "#86EFAC" }}>YA ANOTADO HOY</p>
             {today.map(m => (
-              <p key={m.id} style={{ margin: "6px 0 0", fontSize: 14, fontWeight: 700 }}>{m.category} · {money(m.amount, sym)}</p>
+              <p key={m.id} style={{ margin: "6px 0 0", fontSize: 14, fontWeight: 700 }}>{m.category} · {money(m.amount, sym)}{m.recurringTag ? <span style={{ fontWeight: 500, color: "#86EFAC" }}> · se anotó solo</span> : null}</p>
             ))}
           </div>
         )}

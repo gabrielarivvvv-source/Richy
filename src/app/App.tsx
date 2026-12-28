@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Moneda } from "./richy/Moneda";
-import { useProgress, currencySymbol, loadMovements, spentInWeek, money, todayKey } from "./richy/store";
+import { useProgress, currencySymbol, loadMovements, spentInWeek, money, todayKey, applyRecurring } from "./richy/store";
 import { StudyTab } from "./richy/study/StudyTab";
 import { QuickLog } from "./richy/registro/QuickLog";
 import { DayClose } from "./richy/registro/DayClose";
@@ -3290,6 +3290,21 @@ export default function App() {
   const [logOpen, setLogOpen] = useState<false | "today" | "yesterday">(false);
   const [dayCloseOpen, setDayCloseOpen] = useState(false);
   const [movVersion, setMovVersion] = useState(0);
+  // El botón flotante se esconde al bajar y vuelve al subir
+  const [fabHidden, setFabHidden] = useState(false);
+  const lastScrollY = useRef(0);
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y > lastScrollY.current + 6 && y > 80) setFabHidden(true);
+      else if (y < lastScrollY.current - 6 || y < 80) setFabHidden(false);
+      lastScrollY.current = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  // Gastos fijos: se anotan solos el día del mes que les toca
+  useEffect(() => { if (applyRecurring() > 0) setMovVersion(v => v + 1); }, []);
 
   // Load persisted user data on first render
   useEffect(() => {
@@ -3401,12 +3416,12 @@ export default function App() {
 
         <main className="flex-1 px-4 pb-36 overflow-y-auto">{renderTab()}</main>
 
-        {/* Floating Richy IA */}
+        {/* Floating Richy IA: más pequeño y se esconde al bajar, para no tapar contenido */}
         {!richyOpen && !profileOpen && (
-          <button onClick={() => setRichyOpen(true)}
-            className="fixed bottom-24 right-4 z-40 w-14 h-14 rounded-2xl flex items-center justify-center shadow-2xl transition-all hover:scale-110 active:scale-95"
-            style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)", boxShadow: "0 8px 32px rgba(139,92,246,0.5)" }}>
-            <PantherLogo size={36} />
+          <button onClick={() => setRichyOpen(true)} aria-label="Abrir asistente Richy"
+            className="fixed bottom-28 right-4 z-40 w-12 h-12 rounded-2xl flex items-center justify-center shadow-2xl transition-all duration-300 hover:scale-110 active:scale-95"
+            style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)", boxShadow: "0 8px 32px rgba(139,92,246,0.5)", transform: fabHidden ? "translateX(90px)" : "none", opacity: fabHidden ? 0 : 1, pointerEvents: fabHidden ? "none" : "auto" }}>
+            <PantherLogo size={30} />
             <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-background animate-pulse" />
           </button>
         )}

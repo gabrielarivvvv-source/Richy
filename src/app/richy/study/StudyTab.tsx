@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Moneda } from "../Moneda";
 import { dailyGoal, loadMovements, money, spentInWeek, type Progress, type StudyPlan } from "../store";
 import { BONUS, SECTIONS, type Bonus, type Lesson, type Unit } from "./content";
@@ -35,6 +35,12 @@ export function StudyTab({ api, sym }: { api: Api; sym: string }) {
   const [noGarras, setNoGarras] = useState(false);
   const { flat, currentIdx } = useMemo(() => lessonState(p), [p]);
   const goal = dailyGoal(p.plan);
+  // Al abrir el camino, llevar la vista a la lección actual
+  useEffect(() => {
+    if (tab !== "camino" || playing || finished) return;
+    const t = setTimeout(() => document.getElementById("leccion-actual")?.scrollIntoView({ block: "center", behavior: "smooth" }), 150);
+    return () => clearTimeout(t);
+  }, [tab, playing, finished, p.plan]);
 
   if (!p.plan) return <PlanChooser onPick={(plan) => update(prev => ({ ...prev, plan }))} />;
 
@@ -177,7 +183,7 @@ function UnitPath({ unit, unitIndex, flat, currentIdx, completed, onStart }: {
         const x = OFFSETS[li % OFFSETS.length] - 25;
         if (isCurrent) {
           return (
-            <div key={l.id} style={{ transform: `translateX(${x}px)`, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, position: "relative" }}>
+            <div key={l.id} id="leccion-actual" style={{ transform: `translateX(${x}px)`, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, position: "relative" }}>
               <div style={{ padding: "8px 14px", borderRadius: 12, background: "#fff", color: C.violetDark, fontWeight: 800, fontSize: 13 }}>EMPEZAR · {l.title}</div>
               <div style={{ position: "relative" }}>
               <button onClick={() => onStart(l)} aria-label={`Empezar ${l.title}`}

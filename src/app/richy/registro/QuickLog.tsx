@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Moneda } from "../Moneda";
-import { CATEGORIES, addMovement, frequentExpenses, insightFor, loadMovements, money, suggestedCategory, todayKey } from "../store";
+import { CATEGORIES, addMovement, addRecurring, frequentExpenses, insightFor, loadMovements, loadRecurring, money, removeRecurring, suggestedCategory, todayKey } from "../store";
 import { C, PrimaryButton } from "../study/LessonPlayer";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "del"];
@@ -14,7 +14,10 @@ export function QuickLog({ sym, onClose, onSaved, yesterday = false }: { sym: st
   const [type, setType] = useState<"gasto" | "ingreso">("gasto");
   const [amount, setAmount] = useState("0");
   const [cat, setCat] = useState(suggestedCategory());
-  const [saved, setSaved] = useState<{ text: string; now: number; before: number; amount: number; category: string } | null>(null);
+  const [saved, setSaved] = useState<{ text: string; now: number; before: number; amount: number; category: string; monthly: boolean } | null>(null);
+  const [monthly, setMonthly] = useState(false);
+  const [showFixed, setShowFixed] = useState(false);
+  const [fixed, setFixed] = useState(() => loadRecurring());
 
   function press(k: string) {
     if (k === "del") return setAmount(a => (a.length > 1 ? a.slice(0, -1) : "0"));
@@ -24,11 +27,17 @@ export function QuickLog({ sym, onClose, onSaved, yesterday = false }: { sym: st
   function save(a = Number(amount), c = type === "ingreso" ? "Ingreso" : cat) {
     if (!(a > 0)) return;
     const date = yesterday ? todayKey(new Date(Date.now() - 86400000)) : todayKey();
-    addMovement({ type, amount: a, category: c, date });
+    const isMonthly = monthly && type === "gasto" && !yesterday;
+    if (isMonthly) {
+      const rec = addRecurring({ amount: a, category: c, day: new Date().getDate() });
+      addMovement({ type, amount: a, category: c, date, recurringTag: `${rec.id}@${date.slice(0, 7)}` });
+    } else {
+      addMovement({ type, amount: a, category: c, date });
+    }
     onSaved();
     const all = loadMovements();
     const ins = type === "gasto" ? insightFor(all, c, sym) : { text: `Ingreso anotado. Úsalo en tu presupuesto: decide hoy qué parte va al ahorro.`, now: 0, before: 0 };
-    setSaved({ ...ins, amount: a, category: c });
+    setSaved({ ...ins, amount: a, category: c, monthly: isMonthly });
   }
 
   if (saved) {
@@ -53,10 +62,40 @@ export function QuickLog({ sym, onClose, onSaved, yesterday = false }: { sym: st
               </div>
             )}
           </div>
+          {saved.monthly && (
+            <p style={{ margin: "12px 0 0", fontSize: 13, lineHeight: 1.45, color: "#86EFAC", textAlign: "center" }}>Gasto fijo: se anotará solo el día {Math.min(28, new Date().getDate())} de cada mes.</p>
+          )}
           <p style={{ margin: "12px 0 0", fontSize: 13, lineHeight: 1.45, color: C.soft, textAlign: "center" }}>Tus gastos alimentan los ejercicios "Con tus números" de Profundiza.</p>
           <div style={{ flex: 1, minHeight: 20 }} />
-          <button onClick={() => { setSaved(null); setAmount("0"); }} style={{ width: "100%", padding: 15, borderRadius: 16, border: `2px solid ${C.line2}`, background: "transparent", color: "#C4B5FD", fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "Manrope, sans-serif", marginBottom: 12 }}>Anotar otro</button>
+          <button onClick={() => { setSaved(null); setAmount("0"); setMonthly(false); setFixed(loadRecurring()); }} style={{ width: "100%", padding: 15, borderRadius: 16, border: `2px solid ${C.line2}`, background: "transparent", color: "#C4B5FD", fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "Manrope, sans-serif", marginBottom: 12 }}>Anotar otro</button>
           <PrimaryButton onClick={onClose}>LISTO</PrimaryButton>
+        </div>
+      </Overlay>
+    );
+  }
+
+  if (showFixed) {
+    return (
+      <Overlay>
+        <div style={{ padding: "22px 20px 24px", minHeight: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Gastos fijos</h1>
+            <button onClick={() => setShowFixed(false)} aria-label="Volver" style={{ width: 44, height: 44, background: "none", border: "none", cursor: "pointer" }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={C.mute} strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          </div>
+          <p style={{ margin: "6px 0 16px", fontSize: 14, lineHeight: 1.5, color: C.soft }}>Se anotan solos cada mes, el día indicado. Para agregar uno, anota el gasto y marca "Se repite cada mes".</p>
+          {fixed.length === 0 && <p style={{ fontSize: 14, color: C.mute }}>Todavía no tienes gastos fijos.</p>}
+          {fixed.map(r => (
+            <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 14, background: C.card, marginBottom: 8 }}>
+              <div style={{ flex: 1 }}>
+                <p style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>{r.category} · {money(r.amount, sym)}</p>
+                <p style={{ margin: "2px 0 0", fontSize: 12, color: C.mute }}>Día {r.day} de cada mes</p>
+              </div>
+              <button onClick={() => { removeRecurring(r.id); setFixed(loadRecurring()); }}
+                style={{ padding: "8px 12px", borderRadius: 10, border: `1.5px solid ${C.line2}`, background: "transparent", color: "#FDA4AF", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "Manrope, sans-serif" }}>Quitar</button>
+            </div>
+          ))}
         </div>
       </Overlay>
     );
@@ -102,6 +141,18 @@ export function QuickLog({ sym, onClose, onSaved, yesterday = false }: { sym: st
           </>
         )}
 
+        {type === "gasto" && !yesterday && (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 12, gap: 10 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: C.soft, cursor: "pointer" }}>
+              <input type="checkbox" checked={monthly} onChange={e => setMonthly(e.target.checked)} style={{ width: 18, height: 18, accentColor: C.violet }} />
+              Se repite cada mes
+            </label>
+            <button onClick={() => { setFixed(loadRecurring()); setShowFixed(true); }}
+              style={{ background: "none", border: "none", color: "#C4B5FD", fontSize: 13, fontWeight: 700, textDecoration: "underline", cursor: "pointer", fontFamily: "Manrope, sans-serif" }}>
+              Mis gastos fijos ({fixed.length})
+            </button>
+          </div>
+        )}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 14 }}>
           {KEYS.map(k => (
             <button key={k} onClick={() => press(k)} aria-label={k === "del" ? "Borrar" : k}

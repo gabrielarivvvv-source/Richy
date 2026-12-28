@@ -102,10 +102,51 @@ const unit2: Unit = {
   ],
 };
 
-const lockedUnits = ["Tus gastos", "El presupuesto", "El ahorro", "Fondo de emergencia", "El interés", "Crédito y tarjetas", "Salir de deudas", "Metas y plan financiero"];
+
+const unit3: Unit = {
+  id: "s1u3", title: "Tus gastos", lessons: [
+    { id: "s1u3l1", title: "Gastos fijos y variables", exercises: [
+      { kind: "classify", prompt: "¿Gasto fijo o variable?", bins: ["Fijo", "Variable"], items: [{ label: "Alquiler", bin: 0 }, { label: "Supermercado", bin: 1 }, { label: "Internet", bin: 0 }, { label: "Salidas con amigos", bin: 1 }, { label: "Cuota de un préstamo", bin: 0 }, { label: "Ropa", bin: 1 }], explain: "Un gasto fijo se repite por el mismo monto cada mes. Uno variable cambia según lo que hagas." },
+      { kind: "truefalse", prompt: "Los gastos fijos son más fáciles de planear que los variables.", answer: true, explain: "Sabes cuánto y cuándo se pagan, por eso se cubren primero en el presupuesto." },
+      { kind: "number", prompt: "Pagas {m}1,500 de alquiler, {m}250 de internet y {m}600 de un préstamo. ¿Cuánto suman tus gastos fijos?", answer: 2350, money: true, explain: "1,500 + 250 + 600 = {m}2,350." },
+      { kind: "number", context: "Ganas {m}4,000 al mes y tus gastos fijos suman {m}2,350.", prompt: "¿Cuánto te queda para gastos variables y ahorro?", answer: 1650, money: true, explain: "4,000 − 2,350 = {m}1,650. Ese es tu margen para todo lo demás." },
+      { kind: "choice", prompt: "Si necesitas recortar gastos este mismo mes, ¿cuáles son más fáciles de bajar?", options: ["Los fijos", "Los variables"], answer: 1, explain: "Los variables dependen de tus decisiones diarias. Los fijos casi siempre requieren cambiar un contrato." },
+    ] },
+    { id: "s1u3l2", title: "Gastos hormiga", exercises: [
+      { kind: "choice", prompt: "¿Qué es un gasto hormiga?", options: ["Un gasto grande que se hace una vez", "Un gasto pequeño y frecuente que casi no se nota", "Un gasto obligatorio"], answer: 1, explain: "Son pequeños, como un café o un snack, pero se repiten tanto que suman mucho." },
+      { kind: "number", prompt: "Compras un café de {m}15 cada día laboral. En un mes de 22 días laborales, ¿cuánto gastas?", answer: 330, money: true, explain: "15 × 22 = {m}330 al mes, solo en café." },
+      { kind: "truefalse", prompt: "Un gasto hormiga solo importa si es caro.", answer: false, explain: "Lo que lo hace importante es la frecuencia, no el precio de cada vez." },
+      { kind: "number", prompt: "Si gastas {m}10 al día en gustos pequeños, ¿cuánto es en un año de 365 días?", answer: 3650, money: true, explain: "10 × 365 = {m}3,650 al año." },
+      { kind: "choice", tag: "PIENSA COMO ANALISTA", context: "Marta gasta unos {m}25 diarios en snacks y dice que no le alcanza para ahorrar.", prompt: "¿Qué le recomiendas primero?", options: ["Que elimine todos sus gustos", "Que anote una semana y decida cuánto recortar", "Que pida un aumento"], answer: 1, explain: "Primero hay que ver el dato real. Recortar a la mitad serían unos {m}375 al mes, sin quitarse todos los gustos." },
+    ] },
+    { id: "s1u3l3", title: "Anotar sin esfuerzo", exercises: [
+      { kind: "choice", prompt: "¿Cuál es el mejor momento para anotar un gasto?", options: ["En el momento o al cerrar el día", "A fin de mes", "Solo cuando es grande"], answer: 0, explain: "Si lo dejas para después, se olvida. Anotar al momento o al cerrar el día toma segundos." },
+      { kind: "truefalse", prompt: "Puedes calcular bien cuánto gastaste en el mes solo de memoria.", answer: false, explain: "La memoria olvida los gastos pequeños, que son justo los que más se acumulan." },
+      { kind: "number", prompt: "Hoy anotaste {m}45, {m}5 y {m}60. ¿Cuánto gastaste en total?", answer: 110, money: true, explain: "45 + 5 + 60 = {m}110." },
+      { kind: "choice", tag: "PIENSA COMO ANALISTA", context: "Pedro anota sus gastos tres días y se cansa.", prompt: "¿Qué le ayuda más a ser constante?", options: ["Anotar solo lo importante", "Usar gastos frecuentes de un toque y cerrar el día", "Dejar de anotar"], answer: 1, explain: "Si anotar cuesta casi nada, se vuelve hábito. Por eso Richy tiene frecuentes y cierre del día." },
+      { kind: "truefalse", prompt: "Los gastos fijos, como el alquiler, conviene marcarlos para que se anoten solos cada mes.", answer: true, explain: "Así no tienes que anotarlos cada vez y tu registro siempre está completo." },
+    ] },
+    { id: "s1u3l4", title: "Categorías y patrones", exercises: [
+      { kind: "choice", prompt: "¿Para qué sirve agrupar tus gastos en categorías?", options: ["Para ver en qué se va la mayor parte del dinero", "Para gastar más", "No sirve para nada"], answer: 0, explain: "Las categorías muestran dónde está la fuga y dónde puedes ajustar." },
+      { kind: "number", prompt: "Gastaste {m}4,000 en el mes y {m}1,200 fueron en comida. ¿Qué porcentaje fue comida? (escribe solo el número)", answer: 30, explain: "1,200 ÷ 4,000 = 0.30, o sea 30%." },
+      { kind: "truefalse", prompt: "Comparar tus gastos de una semana con la anterior te ayuda a ver si estás mejorando.", answer: true, explain: "Una comparación simple te dice más que un número suelto." },
+      { kind: "choice", tag: "PIENSA COMO ANALISTA", context: "Tus salidas pasaron de {m}300 a {m}700 en un mes.", prompt: "¿Qué haces primero?", options: ["Eliminar todas las salidas", "Ver qué cambió y ponerte un límite", "Ignorarlo"], answer: 1, explain: "Entender la causa (un cumpleaños, un viaje, un hábito nuevo) te dice si es algo puntual o un patrón." },
+      { kind: "number", prompt: "Si recortas 20% de {m}700, ¿cuánto ahorras?", answer: 140, money: true, explain: "20% de 700 = 0.20 × 700 = {m}140." },
+    ] },
+    { id: "s1u3l5", title: "Repaso de la unidad", exercises: [
+      { kind: "classify", prompt: "¿Gasto fijo o variable?", bins: ["Fijo", "Variable"], items: [{ label: "Seguro mensual", bin: 0 }, { label: "Gasolina", bin: 1 }, { label: "Mensualidad del gimnasio", bin: 0 }, { label: "Regalos", bin: 1 }], explain: "Fijo: mismo monto cada mes. Variable: depende de lo que hagas." },
+      { kind: "number", prompt: "Gastas {m}20 al día en algo pequeño. ¿Cuánto es en 30 días?", answer: 600, money: true, explain: "20 × 30 = {m}600." },
+      { kind: "truefalse", prompt: "Los gastos hormiga son gastos pequeños y frecuentes.", answer: true, explain: "Exacto: pequeños por separado, grandes cuando se suman." },
+      { kind: "choice", tag: "PIENSA COMO ANALISTA", context: "Tus gastos fijos son el 70% de tu ingreso.", prompt: "¿Qué significa?", options: ["Tienes poco margen para gastos variables y ahorro", "Estás excelente", "No importa"], answer: 0, explain: "Con 70% comprometido, cualquier imprevisto aprieta. Bajar un fijo grande da más aire cada mes." },
+      { kind: "number", prompt: "Ganas {m}5,000 y tus gastos suman {m}4,650. ¿Cuánto puedes ahorrar?", answer: 350, money: true, explain: "5,000 − 4,650 = {m}350." },
+    ] },
+  ],
+};
+
+const lockedUnits = ["El presupuesto", "El ahorro", "Fondo de emergencia", "El interés", "Crédito y tarjetas", "Salir de deudas", "Metas y plan financiero"];
 
 export const SECTIONS: Section[] = [
-  { id: "s1", title: "Finanzas personales", units: [unit1, unit2, ...lockedUnits.map((t, i) => ({ id: `s1u${i + 3}`, title: t, lessons: [] }))] },
+  { id: "s1", title: "Finanzas personales", units: [unit1, unit2, unit3, ...lockedUnits.map((t, i) => ({ id: `s1u${i + 4}`, title: t, lessons: [] }))] },
   { id: "s2", title: "Fundamentos de contabilidad", units: [] },
   { id: "s3", title: "Registros contables", units: [] },
   { id: "s4", title: "Estados financieros", units: [] },
@@ -141,6 +182,20 @@ export const BONUS: Record<string, Bonus[]> = {
       { kind: "number", prompt: "Te suben {m}400 al mes y ahorras la mitad. ¿Cuánto ahorras en un año?", answer: 2400, money: true, explain: "200 × 12 = {m}2,400." },
     ] },
     { id: "b-s1u2-numeros", kind: "numeros", title: "Tu semana en números", minutes: 3, xp: 20, focus: "week" },
+  ],
+  s1u3: [
+    { id: "b-s1u3-debate", kind: "debate", title: "¿Vale la pena anotar cada gasto?", minutes: 6, xp: 30,
+      intro: "Algunas personas anotan todo; otras solo revisan su estado de cuenta. Piensa cuál te funciona y por qué.",
+      favor: ["Anotar te hace pensar antes de gastar.", "Los gastos en efectivo no aparecen en el banco.", "Ves los gastos hormiga que se te escapan."],
+      contra: ["Si anotar toma mucho tiempo, se abandona.", "El estado de cuenta ya registra los pagos con tarjeta.", "Lo importante es revisar, no solo anotar."],
+      question: "¿Qué método vas a usar este mes?", options: ["Anotar todo al momento", "Anotar y cerrar el día cada noche", "Revisar el estado de cuenta cada semana"],
+      closing: "El mejor método es el que vas a sostener. Pruébalo dos semanas y compara." },
+    { id: "b-s1u3-mito", kind: "mito", title: "\u201cLos gastos pequeños no importan\u201d", minutes: 3, xp: 15, exercises: [
+      { kind: "truefalse", prompt: "Los gastos pequeños no afectan tus finanzas.", answer: false, explain: "{m}15 al día son más de {m}5,000 al año." },
+      { kind: "number", prompt: "Un snack de {m}8, cinco días a la semana, durante 52 semanas. ¿Cuánto es al año?", answer: 2080, money: true, explain: "8 × 5 × 52 = {m}2,080." },
+      { kind: "truefalse", prompt: "Recortar un gasto hormiga puede financiar una meta de ahorro.", answer: true, explain: "Lo que dejas de gastar en pequeño puede ir directo a tu meta." },
+    ] },
+    { id: "b-s1u3-numeros", kind: "numeros", title: "Tus gastos hormiga de la semana", minutes: 4, xp: 20, focus: "top" },
   ],
 };
 

@@ -86,7 +86,7 @@ export function useProgress() {
 export function dailyGoal(plan: StudyPlan | null) { return plan === "six" ? 2 : 1; }
 
 // ── Movimientos ──
-export interface Movement { id: string; type: "gasto" | "ingreso"; amount: number; category: string; date: string; createdAt: number; }
+export interface Movement { id: string; type: "gasto" | "ingreso"; amount: number; category: string; date: string; createdAt: number; recurringTag?: string; }
 const MOV_KEY = "richy_movements_v1";
 
 export function loadMovements(): Movement[] {
@@ -148,3 +148,40 @@ export function suggestedCategory(d = new Date()) {
   return "Otro";
 }
 export const CATEGORIES = ["Almuerzo", "Café", "Cena", "Transporte", "Súper", "Salidas", "Salud", "Hogar", "Servicios", "Otro"];
+
+// ── Gastos fijos (se anotan solos cada mes) ──
+export interface Recurring { id: string; amount: number; category: string; day: number; }
+const REC_KEY = "richy_recurring_v1";
+
+export function loadRecurring(): Recurring[] {
+  try { return JSON.parse(localStorage.getItem(REC_KEY) || "[]"); } catch { return []; }
+}
+export function addRecurring(r: Omit<Recurring, "id">) {
+  const list = loadRecurring();
+  const item = { ...r, day: Math.min(28, Math.max(1, r.day)), id: Math.random().toString(36).slice(2) };
+  list.push(item);
+  save(REC_KEY, list);
+  return item;
+}
+export function removeRecurring(id: string) {
+  save(REC_KEY, loadRecurring().filter(r => r.id !== id));
+}
+
+/** Anota los gastos fijos de este mes cuyo día ya llegó y que aún no se anotaron. Devuelve cuántos anotó. */
+export function applyRecurring(now = new Date()) {
+  const recs = loadRecurring();
+  if (!recs.length) return 0;
+  const list = loadMovements();
+  const ym = todayKey(now).slice(0, 7);
+  let added = 0;
+  recs.forEach(r => {
+    if (now.getDate() < r.day) return;
+    const tag = `${r.id}@${ym}`;
+    if (list.some(m => m.recurringTag === tag)) return;
+    const date = `${ym}-${String(r.day).padStart(2, "0")}`;
+    list.push({ id: Math.random().toString(36).slice(2), type: "gasto", amount: r.amount, category: r.category, date, createdAt: Date.now(), recurringTag: tag });
+    added++;
+  });
+  if (added) save(MOV_KEY, list);
+  return added;
+}
