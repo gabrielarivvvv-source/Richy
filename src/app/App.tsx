@@ -1126,7 +1126,17 @@ function MetasTab() {
   const [userGoals, setUserGoals] = useState<Array<{
     id: string; emoji: string; title: string; target: number; current: number;
     color: string; deadline: string;
-  }>>([]);
+  }>>(() => {
+    // Cargar las metas guardadas en este dispositivo
+    try {
+      const saved = JSON.parse(localStorage.getItem("richy_goals_v1") || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch { return []; }
+  });
+  // Guardar cada vez que cambien
+  useEffect(() => {
+    try { localStorage.setItem("richy_goals_v1", JSON.stringify(userGoals)); } catch { /* sin almacenamiento */ }
+  }, [userGoals]);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", target: "", deadline: "", emoji: "🎯" });
 
