@@ -26,7 +26,7 @@ const SYMBOLS: Record<string, string> = {
 };
 export function currencySymbol(country?: string) { return (country && SYMBOLS[country]) || "$"; }
 export function money(amount: number, sym: string) {
-  return `${sym}${amount.toLocaleString("es", { maximumFractionDigits: 2 })}`;
+  return `${sym}${amount.toLocaleString("es-MX", { maximumFractionDigits: 2 })}`;
 }
 
 // ── Progreso ──

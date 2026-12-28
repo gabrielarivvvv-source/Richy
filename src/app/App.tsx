@@ -4,6 +4,9 @@ import { useProgress, currencySymbol, loadMovements, spentInWeek, money, todayKe
 import { StudyTab } from "./richy/study/StudyTab";
 import { QuickLog } from "./richy/registro/QuickLog";
 import { DayClose } from "./richy/registro/DayClose";
+import { FinanzasTab as FinanzasReal } from "./richy/finanzas/FinanzasTab";
+import { InvertirTab as InvertirReal } from "./richy/invertir/InvertirTab";
+import { computeHealth } from "./richy/finanzas/data";
 import {
   Home, TrendingUp, BookOpen, PieChart, Target, Flame, Star, Zap,
   ChevronRight, ArrowUpRight, ArrowDownRight, Lock, CheckCircle, Play,
@@ -117,9 +120,9 @@ function generatePlan(data: OnboardingData) {
   if (data.problems.includes("spending") || data.problems.includes("impulse"))
     phases.push({ icon: "💸", title: "Fase 1 — Controla tus gastos", desc: "Identifica y elimina gastos innecesarios. Activa los detectores de Richy.", weeks: "Semanas 1–4" });
   if (data.savings === "Sin ahorros" || data.problems.includes("save"))
-    phases.push({ icon: "🛡️", title: "Fase 2 — Fondo de emergencia", desc: "Ahorra 3 meses de gastos. Tu meta: $48,750.", weeks: "Meses 1–3" });
+    phases.push({ icon: "🛡️", title: "Fase 2 — Fondo de emergencia", desc: "Ahorra el equivalente a 3 meses de tus gastos esenciales.", weeks: "Meses 1–3" });
   if (data.goals.includes("invest") || data.goals.includes("retire"))
-    phases.push({ icon: "📈", title: "Fase 3 — Primera inversión", desc: "CETES y ETFs. Empieza con $1,000 mensuales.", weeks: "Mes 3 en adelante" });
+    phases.push({ icon: "📈", title: "Fase 3 — Primera inversión", desc: "Aprende los tipos de inversión de tu país y empieza con montos pequeños.", weeks: "Mes 3 en adelante" });
   phases.push({ icon: "🏆", title: "Fase Final — Patrimonio libre", desc: "Activos que generan dinero sin que trabajes.", weeks: "Año 2 en adelante" });
   return phases;
 }
@@ -358,7 +361,7 @@ function OnboardHeader({ step, total, onBack }: { step: number; total: number; o
         <button onClick={onBack} style={{ width: "36px", height: "36px", borderRadius: "12px", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.09)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
           <ChevronDown className="w-4 h-4 text-white" style={{ transform: "rotate(90deg)" }} />
         </button>
-        <span style={{ fontSize: "0.8rem", color: "#6b5f85" }}>{step} de {total}</span>
+        <span style={{ fontSize: "0.8rem", color: "#9c8ab8" }}>{step} de {total}</span>
         <div style={{ width: 36 }} />
       </div>
       <div style={{ margin: "0 20px 0", height: "3px", background: "rgba(255,255,255,0.06)", borderRadius: "99px", flexShrink: 0, position: "relative", zIndex: 1 }}>
@@ -424,7 +427,7 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
         <OnboardHeader step={n} total={TOTAL} onBack={goBack} />
         <div className="flex-1 flex flex-col px-5 pt-6" style={{ position: "relative", zIndex: 1 }}>
           <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.4px", marginBottom: "6px" }}>¿Cómo te llamas?</h2>
-          <p style={{ fontSize: "0.85rem", color: "#6b5f85", marginBottom: "28px" }}>Así Richy puede personalizarse para ti.</p>
+          <p style={{ fontSize: "0.85rem", color: "#9c8ab8", marginBottom: "28px" }}>Así Richy puede personalizarse para ti.</p>
           <input
             autoFocus
             type="text"
@@ -465,7 +468,7 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
         <OnboardHeader step={n} total={TOTAL} onBack={goBack} />
         <div className="flex-1 overflow-y-auto px-5 pt-6" style={{ scrollbarWidth: "none", position: "relative", zIndex: 1 }}>
           <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.4px", marginBottom: "6px" }}>¿De qué país eres?</h2>
-          <p style={{ fontSize: "0.85rem", color: "#6b5f85", marginBottom: "24px" }}>Personalizamos Richy para tu economía local.</p>
+          <p style={{ fontSize: "0.85rem", color: "#9c8ab8", marginBottom: "24px" }}>Personalizamos Richy para tu economía local.</p>
           <div style={{ display: "flex", flexDirection: "column", gap: "10px", paddingBottom: "120px" }}>
             {opts.map(o => (
               <button key={o.value} onClick={() => setCountry(o.value)} style={{ width: "100%", padding: "16px 18px", borderRadius: "14px", textAlign: "left", display: "flex", alignItems: "center", gap: "14px", cursor: "pointer", transition: "all 0.12s ease", ...(country === o.value ? OB_SEL : OB_DEF) }}>
@@ -486,11 +489,11 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
   // ── Goals ──
   if (step === "goals") {
     const opts = [
-      { emoji: "💰", label: "Ahorrar más", value: "save" },
-      { emoji: "📊", label: "Organizar mis gastos", value: "organize" },
-      { emoji: "📈", label: "Aprender a invertir", value: "invest" },
-      { emoji: "💳", label: "Salir de deudas", value: "debt" },
-      { emoji: "🏆", label: "Crear patrimonio", value: "wealth" },
+      { Icon: Wallet, label: "Ahorrar más", value: "save" },
+      { Icon: BarChart2, label: "Organizar mis gastos", value: "organize" },
+      { Icon: TrendingUp, label: "Aprender a invertir", value: "invest" },
+      { Icon: CreditCard, label: "Salir de deudas", value: "debt" },
+      { Icon: Trophy, label: "Crear patrimonio", value: "wealth" },
     ];
     function toggleGoal(v: string) { setGoals(prev => prev.includes(v) ? prev.filter(x => x !== v) : [...prev, v]); }
     return (
@@ -499,13 +502,13 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
         <OnboardHeader step={n} total={TOTAL} onBack={goBack} />
         <div className="flex-1 overflow-y-auto px-5 pt-6" style={{ scrollbarWidth: "none", position: "relative", zIndex: 1 }}>
           <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.4px", marginBottom: "6px" }}>¿Qué quieres lograr con Richy?</h2>
-          <p style={{ fontSize: "0.85rem", color: "#6b5f85", marginBottom: "24px" }}>Puedes elegir más de una opción.</p>
+          <p style={{ fontSize: "0.85rem", color: "#9c8ab8", marginBottom: "24px" }}>Puedes elegir más de una opción.</p>
           <div style={{ display: "flex", flexDirection: "column", gap: "10px", paddingBottom: "120px" }}>
             {opts.map(o => {
               const sel = goals.includes(o.value);
               return (
                 <button key={o.value} onClick={() => toggleGoal(o.value)} style={{ width: "100%", padding: "16px 18px", borderRadius: "14px", textAlign: "left", display: "flex", alignItems: "center", gap: "14px", cursor: "pointer", transition: "all 0.12s ease", ...(sel ? OB_SEL : OB_DEF) }}>
-                  <span style={{ fontSize: "1.3rem", lineHeight: 1 }}>{o.emoji}</span>
+                  <o.Icon className="w-5 h-5" style={{ color: sel ? "#c4b5fd" : "#a78bfa", flexShrink: 0 }} aria-hidden="true" />
                   <span style={{ fontSize: "0.95rem", fontWeight: 500, color: sel ? "#ede8f5" : "#b8aed0", flex: 1 }}>{o.label}</span>
                   <div style={{ width: "22px", height: "22px", borderRadius: "7px", flexShrink: 0, background: sel ? "#6d28d9" : "transparent", border: `2px solid ${sel ? "#a78bfa" : "rgba(255,255,255,0.18)"}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
                     {sel && <CheckCircle className="w-3.5 h-3.5 text-white" />}
@@ -538,7 +541,7 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
         <OnboardHeader step={n} total={TOTAL} onBack={goBack} />
         <div className="flex-1 overflow-y-auto px-5 pt-6" style={{ scrollbarWidth: "none", position: "relative", zIndex: 1 }}>
           <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.4px", marginBottom: "6px" }}>¿Cómo describirías tu situación financiera?</h2>
-          <p style={{ fontSize: "0.85rem", color: "#6b5f85", marginBottom: "24px" }}>Sin juicios. Solo para adaptar tu experiencia.</p>
+          <p style={{ fontSize: "0.85rem", color: "#9c8ab8", marginBottom: "24px" }}>Sin juicios. Solo para adaptar tu experiencia.</p>
           <div style={{ display: "flex", flexDirection: "column", gap: "10px", paddingBottom: "120px" }}>
             {opts.map(o => (
               <button key={o.value} onClick={() => setExperience(o.value)} style={{ width: "100%", padding: "16px 18px", borderRadius: "14px", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", cursor: "pointer", transition: "all 0.12s ease", ...(experience === o.value ? OB_SEL : OB_DEF) }}>
@@ -571,7 +574,7 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
         <OnboardHeader step={n} total={TOTAL} onBack={goBack} />
         <div className="flex-1 overflow-y-auto px-5 pt-6" style={{ scrollbarWidth: "none", position: "relative", zIndex: 1 }}>
           <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.4px", marginBottom: "6px" }}>¿Qué quieres mejorar primero?</h2>
-          <p style={{ fontSize: "0.85rem", color: "#6b5f85", marginBottom: "24px" }}>Tu prioridad define por dónde empieza Richy.</p>
+          <p style={{ fontSize: "0.85rem", color: "#9c8ab8", marginBottom: "24px" }}>Tu prioridad define por dónde empieza Richy.</p>
           <div style={{ display: "flex", flexDirection: "column", gap: "10px", paddingBottom: "120px" }}>
             {opts.map(o => (
               <button key={o.value} onClick={() => setPriority(o.value)} style={{ width: "100%", padding: "16px 18px", borderRadius: "14px", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", cursor: "pointer", transition: "all 0.12s ease", ...(priority === o.value ? OB_SEL : OB_DEF) }}>
@@ -596,7 +599,7 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
         <OnboardHeader step={n} total={TOTAL} onBack={goBack} />
         <div className="flex-1 flex flex-col px-5 pt-6" style={{ position: "relative", zIndex: 1 }}>
           <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.4px", marginBottom: "6px" }}>¿Quieres crear una cuenta?</h2>
-          <p style={{ fontSize: "0.85rem", color: "#6b5f85", marginBottom: "32px" }}>Guarda tu progreso y accede desde cualquier dispositivo.</p>
+          <p style={{ fontSize: "0.85rem", color: "#9c8ab8", marginBottom: "32px" }}>Guarda tu progreso y accede desde cualquier dispositivo.</p>
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             <button onClick={() => setStep("register")} style={{ width: "100%", padding: "18px", borderRadius: "16px", textAlign: "left", display: "flex", alignItems: "center", gap: "16px", cursor: "pointer", background: "rgba(109,40,217,0.14)", border: "1.5px solid rgba(124,58,237,0.4)", transition: "all 0.12s ease" }}>
               <div style={{ width: "44px", height: "44px", borderRadius: "12px", background: "rgba(109,40,217,0.25)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -604,16 +607,16 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
               </div>
               <div>
                 <p style={{ fontSize: "0.95rem", fontWeight: 600, color: "#fff", marginBottom: "2px" }}>Crear mi cuenta</p>
-                <p style={{ fontSize: "0.8rem", color: "#6b5f85" }}>Guarda tu perfil y metas</p>
+                <p style={{ fontSize: "0.8rem", color: "#9c8ab8" }}>Guarda tu perfil y metas</p>
               </div>
             </button>
             <button onClick={finish} style={{ width: "100%", padding: "18px", borderRadius: "16px", textAlign: "left", display: "flex", alignItems: "center", gap: "16px", cursor: "pointer", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", transition: "all 0.12s ease" }}>
               <div style={{ width: "44px", height: "44px", borderRadius: "12px", background: "rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <ChevronRight className="w-5 h-5" style={{ color: "#6b5f85" }} />
+                <ChevronRight className="w-5 h-5" style={{ color: "#9c8ab8" }} />
               </div>
               <div>
                 <p style={{ fontSize: "0.95rem", fontWeight: 600, color: "#c4b9d8", marginBottom: "2px" }}>Continuar sin registrarme</p>
-                <p style={{ fontSize: "0.8rem", color: "#6b5f85" }}>Explora la app sin cuenta</p>
+                <p style={{ fontSize: "0.8rem", color: "#9c8ab8" }}>Explora la app sin cuenta</p>
               </div>
             </button>
           </div>
@@ -635,11 +638,11 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
         <OnboardHeader step={n} total={TOTAL} onBack={goBack} />
         <div className="flex-1 overflow-y-auto px-5 pt-6" style={{ scrollbarWidth: "none", position: "relative", zIndex: 1 }}>
           <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.4px", marginBottom: "6px" }}>Crea tu cuenta, {userName.trim() || ""}.</h2>
-          <p style={{ fontSize: "0.85rem", color: "#6b5f85", marginBottom: "28px" }}>Solo toma un momento.</p>
+          <p style={{ fontSize: "0.85rem", color: "#9c8ab8", marginBottom: "28px" }}>Solo toma un momento.</p>
           <div style={{ display: "flex", flexDirection: "column", gap: "18px", paddingBottom: "120px" }}>
             {fields.map(f => (
               <div key={f.label}>
-                <p style={{ fontSize: "0.75rem", color: "#6b5f85", marginBottom: "8px", letterSpacing: "0.05em", textTransform: "uppercase" }}>{f.label}</p>
+                <p style={{ fontSize: "0.75rem", color: "#9c8ab8", marginBottom: "8px", letterSpacing: "0.05em", textTransform: "uppercase" }}>{f.label}</p>
                 <input type={f.type} value={f.value} onChange={e => f.setter(e.target.value)} placeholder={f.placeholder}
                   style={{ width: "100%", height: "52px", borderRadius: "14px", padding: "0 16px", background: "rgba(255,255,255,0.05)", border: `1.5px solid ${f.value.length > 0 ? "rgba(109,40,217,0.5)" : "rgba(255,255,255,0.09)"}`, color: "#fff", fontSize: "0.95rem", outline: "none", caretColor: "#a78bfa", fontFamily: "'Manrope', sans-serif", boxSizing: "border-box" }} />
               </div>
@@ -699,7 +702,7 @@ const goals = [
 ];
 
 // ─── Salud Financiera (antes Índice Magnate, ahora más sobrio) ───────────────
-function FinancialHealth({ score }: { score: number }) {
+function FinancialHealth({ score, parts }: { score: number; parts: { label: string; val: number }[] }) {
   const r = 44; const circ = 2 * Math.PI * r;
   const dash = (score / 100) * circ;
   const color = score >= 70 ? "#10b981" : score >= 40 ? "#f59e0b" : "#ef4444";
@@ -722,11 +725,7 @@ function FinancialHealth({ score }: { score: number }) {
         <p className="text-xs text-muted-foreground mb-0.5 uppercase tracking-wider">Salud financiera</p>
         <p className="text-base font-bold text-foreground mb-3" style={{ color }}>{label}</p>
         <div className="space-y-2">
-          {[
-            { label: "Ahorro", val: 68 },
-            { label: "Inversión", val: 72 },
-            { label: "Presupuesto", val: 48 },
-          ].map(item => (
+          {parts.map(item => (
             <div key={item.label} className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground w-20">{item.label}</span>
               <div className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: "rgba(139,92,246,0.15)" }}>
@@ -761,6 +760,9 @@ function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog,
 }) {
   const movements = loadMovements(); void movVersion;
   const weekSpent = spentInWeek(movements);
+  const health = computeHealth(movements);
+  const loggedToday = movements.some(m => m.date === todayKey());
+  const monthIncome = movements.filter(m => m.type === "ingreso" && m.date.startsWith(todayKey().slice(0, 7))).reduce((t, m) => t + m.amount, 0);
   const isEvening = new Date().getHours() >= 18;
   const noSavings = !userData?.savings || userData.savings === "Sin ahorros";
   const country = userData?.country ?? "México";
@@ -816,7 +818,7 @@ function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog,
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-56 h-24 rounded-full pointer-events-none"
           style={{ background: "radial-gradient(ellipse, rgba(124,58,237,0.15) 0%, transparent 70%)", filter: "blur(20px)" }} />
 
-        <p className="text-xs uppercase tracking-widest mb-3 relative" style={{ color: "#6b5f85", letterSpacing: "0.12em" }}>
+        <p className="text-xs uppercase tracking-widest mb-3 relative" style={{ color: "#9c8ab8", letterSpacing: "0.12em" }}>
           Patrimonio neto
         </p>
 
@@ -825,12 +827,12 @@ function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog,
           <span className="font-bold" style={{
             fontSize: "2.6rem", letterSpacing: "-1.5px",
             fontFamily: "'Manrope', sans-serif",
-            color: noSavings ? "#6b5f85" : "#ede8f5",
+            color: noSavings ? "#9c8ab8" : "#ede8f5",
           }}>
             {noSavings ? "—" : savings}
           </span>
         </div>
-        <p className="text-xs mb-6 relative" style={{ color: "#6b5f85" }}>
+        <p className="text-xs mb-6 relative" style={{ color: "#9c8ab8" }}>
           {noSavings
             ? "Registra tus cuentas para ver tu patrimonio real"
             : `Ahorros declarados en ${currency} · pendiente de verificar`}
@@ -838,14 +840,14 @@ function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog,
 
         <div className="grid grid-cols-2 gap-3 relative">
           <div className="rounded-xl px-4 py-3" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
-            <p className="text-xs mb-1.5" style={{ color: "#6b5f85" }}>Ingresos mensuales</p>
-            <p className="text-sm font-semibold" style={{ color: income ? "#ede8f5" : "#6b5f85", fontFamily: "'Manrope', sans-serif" }}>
-              {income || "No registrado"}
+            <p className="text-xs mb-1.5" style={{ color: "#9c8ab8" }}>Ingresos este mes</p>
+            <p className="text-sm font-semibold" style={{ color: monthIncome || income ? "#ede8f5" : "#9c8ab8", fontFamily: "'Manrope', sans-serif" }}>
+              {monthIncome ? money(monthIncome, sym) : income || "No registrado"}
             </p>
           </div>
           <div className="rounded-xl px-4 py-3" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
-            <p className="text-xs mb-1.5" style={{ color: "#6b5f85" }}>Gastos esta semana</p>
-            <p className="text-sm font-semibold" style={{ color: weekSpent > 0 ? "#ede8f5" : "#6b5f85", fontFamily: "'Manrope', sans-serif" }}>
+            <p className="text-xs mb-1.5" style={{ color: "#9c8ab8" }}>Gastos esta semana</p>
+            <p className="text-sm font-semibold" style={{ color: weekSpent > 0 ? "#ede8f5" : "#9c8ab8", fontFamily: "'Manrope', sans-serif" }}>
               {weekSpent > 0 ? money(weekSpent, sym) : "Sin movimientos"}
             </p>
           </div>
@@ -860,13 +862,24 @@ function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog,
 
       {/* Salud financiera */}
       <div className="rounded-2xl p-5" style={card}>
-        <p className="text-xs uppercase tracking-widest mb-4" style={{ color: "#6b5f85", letterSpacing: "0.1em" }}>
-          Salud financiera · estimada
+        <p className="text-xs uppercase tracking-widest mb-4" style={{ color: "#9c8ab8", letterSpacing: "0.1em" }}>
+          Salud financiera
         </p>
-        <FinancialHealth score={score} />
-        <p className="text-xs mt-3" style={{ color: "#6b5f85" }}>
-          Basada en tus respuestas del perfil. Se actualizará con datos reales al registrar movimientos.
-        </p>
+        {health ? (
+          <>
+            <FinancialHealth score={health.score} parts={health.parts} />
+            <p className="text-xs mt-3" style={{ color: "#9c8ab8" }}>Calculada con tus movimientos de las últimas dos semanas.</p>
+          </>
+        ) : (
+          <div className="flex items-center gap-4">
+            <div className="w-20 h-20 rounded-full flex items-center justify-center flex-shrink-0" style={{ border: "8px solid rgba(139,92,246,0.15)" }}>
+              <span className="text-lg font-black" style={{ color: "#9c8ab8" }}>—</span>
+            </div>
+            <p className="text-sm leading-relaxed" style={{ color: "#c8bfe0" }}>
+              Anota tus gastos al menos 5 días y Richy calculará tu salud financiera con datos reales.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Perspectiva Richy — personalizada */}
@@ -875,14 +888,14 @@ function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog,
           <div className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0" style={{ background: "rgba(124,58,237,0.2)" }}>
             <TrendingUp className="w-3 h-3 text-primary" />
           </div>
-          <p className="text-xs font-medium uppercase tracking-widest" style={{ color: "#6b5f85" }}>Perspectiva Richy</p>
+          <p className="text-xs font-medium uppercase tracking-widest" style={{ color: "#9c8ab8" }}>Perspectiva Richy</p>
         </div>
         <p className="text-sm leading-relaxed" style={{ color: "#c8bfe0" }}>{insightText}</p>
       </div>
 
       {/* Primer paso */}
       <div className="rounded-2xl p-5" style={card}>
-        <p className="text-xs uppercase tracking-widest mb-4" style={{ color: "#6b5f85", letterSpacing: "0.1em" }}>Tu primer paso</p>
+        <p className="text-xs uppercase tracking-widest mb-4" style={{ color: "#9c8ab8", letterSpacing: "0.1em" }}>Tu primer paso</p>
         <div className="flex items-start gap-3 p-4 rounded-xl" style={{ background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.15)" }}>
           <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5" style={{ background: "rgba(124,58,237,0.2)" }}>
             <Target className="w-4 h-4 text-primary" />
@@ -894,7 +907,7 @@ function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog,
         <div className="mt-4 space-y-3">
           {[
             { text: "Completa tu primer lección financiera", done: false },
-            { text: "Registra al menos un ingreso o gasto", done: false },
+            { text: "Registra al menos un ingreso o gasto", done: loggedToday },
             { text: "Revisa tu plan financiero personalizado", done: false },
           ].map((a, i) => (
             <div key={i} className="flex items-center gap-3 py-1">
@@ -908,7 +921,7 @@ function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog,
       {/* Metas del usuario */}
       {userData?.goals && userData.goals.length > 0 && (
         <div className="rounded-2xl p-5" style={card}>
-          <p className="text-xs uppercase tracking-widest mb-4" style={{ color: "#6b5f85", letterSpacing: "0.1em" }}>Tus metas</p>
+          <p className="text-xs uppercase tracking-widest mb-4" style={{ color: "#9c8ab8", letterSpacing: "0.1em" }}>Tus metas</p>
           <div className="space-y-3">
             {userData.goals.slice(0, 3).map((goalId, i) => {
               const labels: Record<string, string> = {
@@ -926,7 +939,7 @@ function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog,
                 <div key={i} className="flex items-center gap-3">
                   <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: "#7c3aed" }} />
                   <p className="text-sm flex-1" style={{ color: "#ede8f5" }}>{labels[goalId] ?? goalId}</p>
-                  <span className="text-xs" style={{ color: "#6b5f85" }}>Por definir</span>
+                  <span className="text-xs" style={{ color: "#9c8ab8" }}>Por definir</span>
                 </div>
               );
             })}
@@ -941,7 +954,7 @@ function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog,
       {/* Progreso personal */}
       <div className="rounded-2xl p-5" style={card}>
         <div className="flex items-center justify-between mb-4">
-          <p className="text-xs uppercase tracking-widest" style={{ color: "#6b5f85", letterSpacing: "0.1em" }}>Progreso</p>
+          <p className="text-xs uppercase tracking-widest" style={{ color: "#9c8ab8", letterSpacing: "0.1em" }}>Progreso</p>
           <div className="flex items-center gap-1.5">
             <Flame className="w-3 h-3" style={{ color: "#f97316" }} />
             <span className="text-xs" style={{ color: "#f97316" }}>{streak} día{streak !== 1 ? "s" : ""}</span>
@@ -955,7 +968,7 @@ function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog,
             <div key={i}>
               <div className="flex justify-between mb-1.5">
                 <span className="text-xs" style={{ color: "#a89bc4" }}>{item.label}</span>
-                <span className="text-xs" style={{ color: item.pct === 100 ? "#22c55e" : "#6b5f85" }}>{item.val}</span>
+                <span className="text-xs" style={{ color: item.pct === 100 ? "#22c55e" : "#9c8ab8" }}>{item.val}</span>
               </div>
               <div className="h-0.5 rounded-full" style={{ background: "rgba(255,255,255,0.06)" }}>
                 <div className="h-full rounded-full" style={{ width: `${item.pct}%`, background: item.pct === 100 ? "#22c55e" : "#7c3aed" }} />
@@ -967,12 +980,12 @@ function HomeTab({ userData, streak, xp, sym, movVersion, dayClosedToday, onLog,
 
       {/* Actividad — vacía */}
       <div className="rounded-2xl p-5" style={card}>
-        <p className="text-xs uppercase tracking-widest mb-4" style={{ color: "#6b5f85", letterSpacing: "0.1em" }}>Actividad reciente</p>
+        <p className="text-xs uppercase tracking-widest mb-4" style={{ color: "#9c8ab8", letterSpacing: "0.1em" }}>Actividad reciente</p>
         <div className="flex flex-col items-center py-6 gap-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(255,255,255,0.04)" }}>
-            <Wallet className="w-5 h-5" style={{ color: "#6b5f85" }} />
+            <Wallet className="w-5 h-5" style={{ color: "#9c8ab8" }} />
           </div>
-          <p className="text-sm text-center" style={{ color: "#6b5f85" }}>
+          <p className="text-sm text-center" style={{ color: "#9c8ab8" }}>
             Aún no hay movimientos registrados.<br />Empieza registrando un ingreso o gasto.
           </p>
           <button onClick={onLog} className="px-5 py-2 rounded-xl text-xs font-semibold text-white"
@@ -1163,14 +1176,14 @@ function MetasTab() {
         <div className="flex items-center gap-3 mb-2">
           <button onClick={() => setShowForm(false)} className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
             style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}>
-            <ChevronDown className="w-4 h-4 rotate-90" style={{ color: "#6b5f85" }} />
+            <ChevronDown className="w-4 h-4 rotate-90" style={{ color: "#9c8ab8" }} />
           </button>
           <h2 className="text-base font-bold text-white">Nueva meta financiera</h2>
         </div>
 
         {/* Emoji picker */}
         <div>
-          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: "#6b5f85" }}>Ícono</p>
+          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: "#9c8ab8" }}>Ícono</p>
           <div className="flex gap-2 flex-wrap">
             {emojiOpts.map(e => (
               <button key={e} onClick={() => setForm(f => ({ ...f, emoji: e }))}
@@ -1183,7 +1196,7 @@ function MetasTab() {
         </div>
 
         <div>
-          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: "#6b5f85" }}>Nombre de la meta</p>
+          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: "#9c8ab8" }}>Nombre de la meta</p>
           <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
             placeholder="Ej: Fondo de emergencia"
             className="w-full rounded-xl px-4 py-3.5 text-white text-sm outline-none"
@@ -1191,7 +1204,7 @@ function MetasTab() {
         </div>
 
         <div>
-          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: "#6b5f85" }}>Monto objetivo</p>
+          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: "#9c8ab8" }}>Monto objetivo</p>
           <input value={form.target} onChange={e => setForm(f => ({ ...f, target: e.target.value }))}
             placeholder="Ej: 50000"
             type="number"
@@ -1200,7 +1213,7 @@ function MetasTab() {
         </div>
 
         <div>
-          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: "#6b5f85" }}>Fecha objetivo (opcional)</p>
+          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: "#9c8ab8" }}>Fecha objetivo (opcional)</p>
           <input value={form.deadline} onChange={e => setForm(f => ({ ...f, deadline: e.target.value }))}
             placeholder="Ej: Dic 2025"
             className="w-full rounded-xl px-4 py-3.5 text-white text-sm outline-none"
@@ -1224,7 +1237,7 @@ function MetasTab() {
           <Target className="w-9 h-9" style={{ color: "#7c3aed" }} />
         </div>
         <h3 className="text-lg font-bold text-white mb-2">Aún no has creado una meta</h3>
-        <p className="text-sm mb-8 max-w-xs" style={{ color: "#6b5f85", lineHeight: 1.6 }}>
+        <p className="text-sm mb-8 max-w-xs" style={{ color: "#9c8ab8", lineHeight: 1.6 }}>
           Define hacia dónde quieres llevar tu dinero. Una meta concreta es el primer paso hacia la libertad financiera.
         </p>
         <button onClick={() => setShowForm(true)}
@@ -1247,15 +1260,15 @@ function MetasTab() {
               <div className="flex-1">
                 <p className="text-sm font-bold text-white">{g.title}</p>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <Calendar className="w-3 h-3" style={{ color: "#6b5f85" }} />
-                  <p className="text-xs" style={{ color: "#6b5f85" }}>Meta: {g.deadline}</p>
+                  <Calendar className="w-3 h-3" style={{ color: "#9c8ab8" }} />
+                  <p className="text-xs" style={{ color: "#9c8ab8" }}>Meta: {g.deadline}</p>
                 </div>
               </div>
             </div>
             <div className="flex justify-between text-xs mb-1.5">
-              <span style={{ color: "#6b5f85" }}>${g.current.toLocaleString()}</span>
+              <span style={{ color: "#9c8ab8" }}>${g.current.toLocaleString()}</span>
               <span className="font-bold text-white">{pct}%</span>
-              <span style={{ color: "#6b5f85" }}>${g.target.toLocaleString()}</span>
+              <span style={{ color: "#9c8ab8" }}>${g.target.toLocaleString()}</span>
             </div>
             <div className="h-2.5 rounded-full overflow-hidden mb-3" style={{ background: "rgba(255,255,255,0.06)" }}>
               <div className="h-full rounded-full" style={{ width: `${pct}%`, background: `linear-gradient(90deg,${g.color},${g.color}99)` }} />
@@ -1904,7 +1917,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
           <button onClick={() => setView("path")}
             className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
             style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}>
-            <X className="w-4 h-4" style={{ color: "#6b5f85" }} />
+            <X className="w-4 h-4" style={{ color: "#9c8ab8" }} />
           </button>
           <div className="flex-1">
             <div className="h-2.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.06)" }}>
@@ -1931,7 +1944,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
             <span className="text-sm">{path.icon}</span>
             <span className="text-xs font-medium" style={{ color: path.color }}>{path.title}</span>
           </div>
-          <span className="text-xs" style={{ color: "#6b5f85" }}>{lesson.duration}</span>
+          <span className="text-xs" style={{ color: "#9c8ab8" }}>{lesson.duration}</span>
         </div>
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 pb-4" style={{ scrollbarWidth: "none" }}>
@@ -1951,7 +1964,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
                 <p className="text-base leading-relaxed text-white">{lesson.story}</p>
               </div>
               <div className="rounded-xl px-4 py-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
-                <p className="text-xs" style={{ color: "#6b5f85" }}>
+                <p className="text-xs" style={{ color: "#9c8ab8" }}>
                   <span style={{ color: "#a89bc4" }}>Protagonista:</span> {lesson.character}
                 </p>
               </div>
@@ -1965,7 +1978,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
                 <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: path.color + "20" }}>
                   <Lightbulb className="w-3.5 h-3.5" style={{ color: path.color }} />
                 </div>
-                <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "#6b5f85" }}>El concepto</span>
+                <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "#9c8ab8" }}>El concepto</span>
               </div>
               <div className="rounded-2xl p-5" style={{ background: "#0d0920", border: "1px solid rgba(255,255,255,0.08)" }}>
                 <p className="text-base leading-relaxed" style={{ color: "#ede8f5" }}>{lesson.explain}</p>
@@ -1980,7 +1993,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
                 <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(16,185,129,0.2)" }}>
                   <BarChart2 className="w-3.5 h-3.5" style={{ color: "#10b981" }} />
                 </div>
-                <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "#6b5f85" }}>Ejemplo numérico</span>
+                <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "#9c8ab8" }}>Ejemplo numérico</span>
               </div>
               <div className="rounded-2xl p-5" style={{ background: "rgba(16,185,129,0.05)", border: "1px solid rgba(16,185,129,0.15)" }}>
                 <p className="text-base leading-relaxed" style={{ color: "#ede8f5", fontFamily: "'Inter', monospace" }}>
@@ -1997,7 +2010,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
                 <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(124,58,237,0.2)" }}>
                   <Target className="w-3.5 h-3.5" style={{ color: "#7c3aed" }} />
                 </div>
-                <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "#6b5f85" }}>
+                <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "#9c8ab8" }}>
                   {lesson.quiz.type === "tf" ? "Verdadero o falso" : "Pregunta de práctica"}
                 </span>
               </div>
@@ -2052,13 +2065,13 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
                 <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(245,158,11,0.2)" }}>
                   <Zap className="w-3.5 h-3.5" style={{ color: "#f59e0b" }} />
                 </div>
-                <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "#6b5f85" }}>Consejo accionable</span>
+                <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "#9c8ab8" }}>Consejo accionable</span>
               </div>
               <div className="rounded-2xl p-5" style={{ background: "rgba(245,158,11,0.06)", border: "1px solid rgba(245,158,11,0.2)" }}>
                 <p className="text-base leading-relaxed font-medium" style={{ color: "#fde68a" }}>{lesson.tip}</p>
               </div>
               <div className="rounded-xl px-4 py-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
-                <p className="text-xs" style={{ color: "#6b5f85" }}>Aplica este consejo <span style={{ color: "#a89bc4" }}>hoy mismo</span> para reforzar el aprendizaje.</p>
+                <p className="text-xs" style={{ color: "#9c8ab8" }}>Aplica este consejo <span style={{ color: "#a89bc4" }}>hoy mismo</span> para reforzar el aprendizaje.</p>
               </div>
             </div>
           )}
@@ -2127,10 +2140,10 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
               <Zap className="w-5 h-5" style={{ color: "#c9a227" }} />
             </div>
             <div className="flex-1">
-              <p className="text-xs" style={{ color: "#6b5f85" }}>XP ganados</p>
+              <p className="text-xs" style={{ color: "#9c8ab8" }}>XP ganados</p>
               <p className="text-lg font-black" style={{ color: "#c9a227" }}>+{lesson.xp} XP</p>
             </div>
-            <p className="text-sm font-bold" style={{ color: "#6b5f85" }}>Total: {xpTotal}</p>
+            <p className="text-sm font-bold" style={{ color: "#9c8ab8" }}>Total: {xpTotal}</p>
           </div>
 
           {/* Streak */}
@@ -2141,7 +2154,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
               <Flame className="w-5 h-5" style={{ color: "#f97316" }} />
             </div>
             <div>
-              <p className="text-xs" style={{ color: "#6b5f85" }}>Racha activa</p>
+              <p className="text-xs" style={{ color: "#9c8ab8" }}>Racha activa</p>
               <p className="text-lg font-black" style={{ color: "#f97316" }}>{streak} día{streak !== 1 ? "s" : ""} 🔥</p>
             </div>
           </div>
@@ -2151,14 +2164,14 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
             style={{ background: path.color + "0a", border: `1px solid ${path.color}25` }}>
             <div className="flex items-center justify-between mb-2">
               <p className="text-xs font-medium" style={{ color: path.color }}>{path.title}</p>
-              <p className="text-xs" style={{ color: "#6b5f85" }}>{pathDone}/{pathTotal} lecciones</p>
+              <p className="text-xs" style={{ color: "#9c8ab8" }}>{pathDone}/{pathTotal} lecciones</p>
             </div>
             <div className="h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.06)" }}>
               <div className="h-full rounded-full transition-all duration-700"
                 style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${path.color}, ${path.color}99)` }} />
             </div>
             {remaining > 0 && (
-              <p className="text-xs mt-2" style={{ color: "#6b5f85" }}>
+              <p className="text-xs mt-2" style={{ color: "#9c8ab8" }}>
                 Te faltan <span style={{ color: path.color, fontWeight: 600 }}>{remaining} lección{remaining !== 1 ? "es" : ""}</span> para completar este camino
               </p>
             )}
@@ -2206,7 +2219,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
             <button onClick={() => setView("map")}
               className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
               style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}>
-              <ChevronDown className="w-4 h-4 rotate-90" style={{ color: "#6b5f85" }} />
+              <ChevronDown className="w-4 h-4 rotate-90" style={{ color: "#9c8ab8" }} />
             </button>
             <h2 className="flex-1 text-base font-bold text-white">{path.title}</h2>
           </div>
@@ -2281,7 +2294,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
                     }}>
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-0.5">
-                        <p className="text-sm font-semibold" style={{ color: completed ? "#a89bc4" : isCurrent ? "#ede8f5" : "#6b5f85" }}>
+                        <p className="text-sm font-semibold" style={{ color: completed ? "#a89bc4" : isCurrent ? "#ede8f5" : "#9c8ab8" }}>
                           {lesson.title}
                         </p>
                         {isCurrent && (
@@ -2290,7 +2303,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
                         )}
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="text-xs" style={{ color: "#6b5f85" }}>{lesson.duration}</span>
+                        <span className="text-xs" style={{ color: "#9c8ab8" }}>{lesson.duration}</span>
                         <div className="flex items-center gap-1">
                           <Zap className="w-2.5 h-2.5" style={{ color: "#c9a227" }} />
                           <span className="text-xs font-medium" style={{ color: "#c9a227" }}>+{lesson.xp} XP</span>
@@ -2325,7 +2338,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
       <div className="rounded-2xl p-4" style={{ background: "linear-gradient(135deg,#1a0a38,#2d1654)", border: "1px solid rgba(124,58,237,0.3)" }}>
         <div className="flex items-center justify-between mb-3">
           <div>
-            <p className="text-xs uppercase tracking-widest mb-0.5" style={{ color: "#6b5f85" }}>Objetivo diario</p>
+            <p className="text-xs uppercase tracking-widest mb-0.5" style={{ color: "#9c8ab8" }}>Objetivo diario</p>
             <p className="text-sm font-semibold text-white">{todayDone >= dailyGoal ? "¡Meta cumplida!" : `${dailyGoal - todayDone} lección${dailyGoal - todayDone !== 1 ? "es" : ""} por completar`}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -2343,7 +2356,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
             </div>
           ))}
         </div>
-        <p className="text-xs mt-2.5 italic" style={{ color: "#6b5f85" }}>{motivMsg}</p>
+        <p className="text-xs mt-2.5 italic" style={{ color: "#9c8ab8" }}>{motivMsg}</p>
       </div>
 
       {/* Global stats */}
@@ -2356,14 +2369,14 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
           <div key={i} className="rounded-xl py-3 px-2 text-center" style={{ background: "#0d0920", border: "1px solid rgba(255,255,255,0.07)" }}>
             <s.icon className="w-3.5 h-3.5 mx-auto mb-1" style={{ color: s.color }} />
             <p className="text-sm font-black" style={{ color: s.color }}>{s.val}</p>
-            <p className="text-[10px] mt-0.5" style={{ color: "#6b5f85" }}>{s.label}</p>
+            <p className="text-[10px] mt-0.5" style={{ color: "#9c8ab8" }}>{s.label}</p>
           </div>
         ))}
       </div>
 
       {/* Learning paths */}
       <div>
-        <p className="text-xs uppercase tracking-widest mb-3" style={{ color: "#6b5f85" }}>Caminos de aprendizaje</p>
+        <p className="text-xs uppercase tracking-widest mb-3" style={{ color: "#9c8ab8" }}>Caminos de aprendizaje</p>
         <div className="space-y-3">
           {learningPaths.map((path, pathIdx) => {
             const unlocked = isPathUnlocked(path);
@@ -2396,15 +2409,15 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
 
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-0.5">
-                        <h3 className="text-sm font-bold" style={{ color: unlocked ? "#ede8f5" : "#6b5f85" }}>{path.title}</h3>
+                        <h3 className="text-sm font-bold" style={{ color: unlocked ? "#ede8f5" : "#9c8ab8" }}>{path.title}</h3>
                         {allDone && <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full" style={{ background: path.color + "25", color: path.color }}>COMPLETADO</span>}
                         {!unlocked && (
-                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full" style={{ background: "rgba(255,255,255,0.05)", color: "#6b5f85" }}>
+                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full" style={{ background: "rgba(255,255,255,0.05)", color: "#9c8ab8" }}>
                             Completa {pathIdx > 0 ? learningPaths[pathIdx - 1].title.split(" ")[0] : ""} primero
                           </span>
                         )}
                       </div>
-                      <p className="text-xs mb-2" style={{ color: "#6b5f85" }}>{path.subtitle} · {path.lessons.length} lecciones</p>
+                      <p className="text-xs mb-2" style={{ color: "#9c8ab8" }}>{path.subtitle} · {path.lessons.length} lecciones</p>
 
                       {unlocked && (
                         <>
@@ -2416,7 +2429,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
                             <span className="text-[10px] font-bold" style={{ color: path.color }}>{done}/{path.lessons.length}</span>
                           </div>
                           {nextLesson && (
-                            <p className="text-xs" style={{ color: "#6b5f85" }}>
+                            <p className="text-xs" style={{ color: "#9c8ab8" }}>
                               Próxima: <span style={{ color: "#a89bc4" }}>{nextLesson.title}</span>
                             </p>
                           )}
@@ -2441,7 +2454,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
       {/* Badges section */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <p className="text-xs uppercase tracking-widest" style={{ color: "#6b5f85" }}>Insignias</p>
+          <p className="text-xs uppercase tracking-widest" style={{ color: "#9c8ab8" }}>Insignias</p>
           <p className="text-xs" style={{ color: "#3d3354" }}>{Math.min(completedCount > 0 ? 2 : 0, badges.length)}/{badges.length} desbloqueadas</p>
         </div>
         <div className="grid grid-cols-4 gap-2">
@@ -2463,7 +2476,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
                 }}>
                 <span className="text-2xl" style={{ filter: unlocked ? "none" : "grayscale(100%)" }}>{badge.icon}</span>
                 <p className="text-[9px] text-center font-semibold leading-tight"
-                  style={{ color: unlocked ? badge.color : "#6b5f85" }}>{badge.label}</p>
+                  style={{ color: unlocked ? badge.color : "#9c8ab8" }}>{badge.label}</p>
               </div>
             );
           })}
@@ -2472,7 +2485,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
 
       {/* Weekly progress */}
       <div className="rounded-2xl p-4" style={{ background: "#0d0920", border: "1px solid rgba(255,255,255,0.07)" }}>
-        <p className="text-xs uppercase tracking-widest mb-3" style={{ color: "#6b5f85" }}>Progreso semanal</p>
+        <p className="text-xs uppercase tracking-widest mb-3" style={{ color: "#9c8ab8" }}>Progreso semanal</p>
         <div className="flex items-end justify-between gap-1">
           {["L","M","X","J","V","S","D"].map((day, i) => {
             const height = [60, 100, 40, 80, completedCount > 0 ? 100 : 20, 0, 0][i];
@@ -2491,7 +2504,7 @@ function AprendeTab({ xpTotal, setXpTotal, streak }: { xpTotal: number; setXpTot
             );
           })}
         </div>
-        <p className="text-xs mt-3" style={{ color: "#6b5f85" }}>
+        <p className="text-xs mt-3" style={{ color: "#9c8ab8" }}>
           {completedCount > 0 ? `${completedCount} lección${completedCount !== 1 ? "es" : ""} esta semana · ¡Buen ritmo!` : "Completa tu primera lección hoy para empezar la racha."}
         </p>
       </div>
@@ -2712,7 +2725,7 @@ function ProfileSheet({ onClose, userName, xp, streak }: { onClose: () => void; 
             <div className="space-y-3">
               <div>
                 <p className="text-sm font-semibold text-foreground mb-1">Privacidad y seguridad</p>
-                <p className="text-xs" style={{ color: "#6b5f85" }}>Gestiona cómo Richy usa y protege tu información.</p>
+                <p className="text-xs" style={{ color: "#9c8ab8" }}>Gestiona cómo Richy usa y protege tu información.</p>
               </div>
 
               {/* Control de datos */}
@@ -2725,13 +2738,13 @@ function ProfileSheet({ onClose, userName, xp, streak }: { onClose: () => void; 
                   <div key={i} className={`flex items-center gap-3 px-4 py-3.5 bg-card ${i < arr.length - 1 ? "border-b border-border" : ""}`}>
                     <item.icon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                     <span className="flex-1 text-sm text-foreground">{item.label}</span>
-                    <span className="text-xs font-medium" style={{ color: item.color ?? "#6b5f85" }}>{item.value}</span>
+                    <span className="text-xs font-medium" style={{ color: item.color ?? "#9c8ab8" }}>{item.value}</span>
                   </div>
                 ))}
               </div>
 
               {/* Documentos legales */}
-              <p className="text-xs uppercase tracking-widest pt-2" style={{ color: "#6b5f85" }}>Documentos legales</p>
+              <p className="text-xs uppercase tracking-widest pt-2" style={{ color: "#9c8ab8" }}>Documentos legales</p>
               <div className="rounded-xl overflow-hidden border border-border">
                 {[
                   "Términos y condiciones",
@@ -2749,7 +2762,7 @@ function ProfileSheet({ onClose, userName, xp, streak }: { onClose: () => void; 
               </div>
 
               {/* Centro de privacidad */}
-              <p className="text-xs uppercase tracking-widest pt-2" style={{ color: "#6b5f85" }}>Centro de privacidad</p>
+              <p className="text-xs uppercase tracking-widest pt-2" style={{ color: "#9c8ab8" }}>Centro de privacidad</p>
               <div className="rounded-xl overflow-hidden border border-border">
                 {[
                   { label: "Descargar mis datos", color: "#ede8f5" },
@@ -2785,12 +2798,12 @@ const richyModules = [
 ];
 
 const expressTopics = [
-  { emoji: "💳", label: "Tengo deudas", roar: "Analicemos tus deudas.", response: "La estrategia más eficiente es atacar primero la deuda de mayor interés —probablemente tu tarjeta de crédito. Con $4,500 adicionales al mes la liquidarías en 11 semanas. ¿Revisamos los números?" },
-  { emoji: "🚨", label: "Tuve una emergencia", roar: "Revisemos tu situación.", response: "Tu fondo de emergencia cubre 2.1 meses. Lo recomendable es 3 a 6 meses. Destina $3,000 mensuales hasta alcanzar $97,500. ¿Reacomodo tu presupuesto para lograrlo?" },
-  { emoji: "🏦", label: "Quiero ahorrar más", roar: "Optimicemos tu ahorro.", response: "El método más efectivo: automatiza el ahorro el mismo día que recibes tu nómina, antes de tener acceso a ese dinero. Las personas que lo hacen ahorran en promedio 3 veces más. ¿Lo configuramos?" },
-  { emoji: "📈", label: "Quiero invertir", roar: "Definamos tu estrategia.", response: "Con tu perfil, el punto de entrada ideal son los CETES al 11.2% anual — sin riesgo, con liquidez. En 90 días podemos escalar hacia ETFs diversificados. ¿Empezamos?" },
-  { emoji: "🛒", label: "Quiero comprar algo", roar: "Evaluemos si tiene sentido.", response: "Aplica la regla de las 48 horas: espera dos días antes de confirmar cualquier compra mayor a $500. Esto elimina hasta el 40% del gasto impulsivo. ¿Qué estás considerando comprar?" },
-  { emoji: "💸", label: "No controlo mis gastos", roar: "Identifiquemos el problema.", response: "Este mes tu gasto excedió el presupuesto en $3,750 —el 78% concentrado en compras y alimentos. Te muestro exactamente dónde están las fugas y cómo corregirlas. ¿Vemos juntos?" },
+  { emoji: "💳", label: "Tengo deudas", roar: "Analicemos tus deudas.", response: "Lo primero es hacer una lista de tus deudas: a quién, cuánto y qué interés pagas. Luego eliges una estrategia: avalancha (primero la de mayor interés) o bola de nieve (primero la más pequeña). La unidad Salir de deudas de Aprende te guía paso a paso." },
+  { emoji: "🚨", label: "Tuve una emergencia", roar: "Revisemos tu situación.", response: "Primero cubre lo urgente sin endeudarte más. Después, empieza un fondo de emergencia: lo recomendable es juntar de 3 a 6 meses de tus gastos esenciales, poco a poco. Anota tus gastos en Richy para saber cuánto es eso en tu caso." },
+  { emoji: "🏦", label: "Quiero ahorrar más", roar: "Optimicemos tu ahorro.", response: "El método más efectivo: automatiza el ahorro el mismo día que recibes tu nómina, antes de tener acceso a ese dinero. Así el ahorro no depende de que sobre dinero a fin de mes. Puedes crear tu meta en la pestaña Metas." },
+  { emoji: "📈", label: "Quiero invertir", roar: "Definamos tu estrategia.", response: "Antes de invertir, revisa dos cosas: que no tengas deudas con interés alto y que tengas un fondo de emergencia. Luego prueba el simulador de la pestaña Invertir y aprende los tipos de inversión, de menor a mayor riesgo. Richy no recomienda productos específicos." },
+  { emoji: "🛒", label: "Quiero comprar algo", roar: "Evaluemos si tiene sentido.", response: "Aplica la regla de las 48 horas: espera dos días antes de confirmar una compra grande. Si después de eso todavía la quieres y cabe en tu presupuesto, adelante. ¿Qué estás pensando comprar?" },
+  { emoji: "💸", label: "No controlo mis gastos", roar: "Identifiquemos el problema.", response: "Empieza por anotar todo lo que gastas durante una semana, con el botón +. Con eso, la pestaña Finanzas te muestra en qué categorías se va tu dinero y te avisa de los gastos hormiga." },
   { emoji: "🚀", label: "Quiero mejorar mis finanzas", roar: "Definamos prioridades.", response: "Tres acciones de alto impacto esta semana: automatiza tu ahorro, realiza un pago extra a tu deuda de mayor interés, y completa una lección financiera. Juntas, mejorarían tu salud financiera significativamente." },
 ];
 
@@ -2945,7 +2958,7 @@ function MentorConversation({ userData, onComplete }: { userData: OnboardingData
       {/* Header strip */}
       <div className="px-4 py-2 flex items-center gap-2" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
         <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-        <p className="text-xs" style={{ color: "#6b5f85" }}>Tus datos no se venden ni se comparten</p>
+        <p className="text-xs" style={{ color: "#9c8ab8" }}>Tus datos no se venden ni se comparten</p>
       </div>
 
       {/* Messages */}
@@ -3347,9 +3360,9 @@ export default function App() {
   const renderTab = () => {
     switch (activeTab) {
       case "home": return <HomeTab userData={userData} streak={streak} xp={xp} sym={sym} movVersion={movVersion} dayClosedToday={dayClosedToday} onLog={() => setLogOpen("today")} onDayClose={() => setDayCloseOpen(true)} />;
-      case "finanzas": return <FinanzasTab />;
+      case "finanzas": return <FinanzasReal sym={sym} movVersion={movVersion} onLog={() => setLogOpen("today")} />;
       case "metas": return <MetasTab />;
-      case "invertir": return <InvertirTab />;
+      case "invertir": return <InvertirReal sym={sym} />;
       case "aprende": return <StudyTab api={progress} sym={sym} />;
       case "perfil": return <PerfilTabView onOpenProfile={() => setProfileOpen(true)} onBackToHome={() => setActiveTab("home")} />;
       default: return <HomeTab userData={userData} streak={streak} xp={xp} sym={sym} movVersion={movVersion} dayClosedToday={dayClosedToday} onLog={() => setLogOpen("today")} onDayClose={() => setDayCloseOpen(true)} />;
@@ -3370,7 +3383,7 @@ export default function App() {
             </div>
             <div className="text-left">
               <p className="text-sm font-semibold" style={{ color: "#ede8f5" }}>Richy</p>
-              <p className="text-xs" style={{ color: "#6b5f85" }}>Buenos días, {name}</p>
+              <p className="text-xs" style={{ color: "#9c8ab8" }}>Buenos días, {name}</p>
             </div>
           </button>
           <div className="flex items-center gap-2">
