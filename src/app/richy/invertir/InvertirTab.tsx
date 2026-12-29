@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Moneda } from "../Moneda";
 import { money } from "../store";
 import { C } from "../study/LessonPlayer";
+import { PaperTrading } from "./PaperTrading";
 
 const TYPES = [
   { name: "Cuenta de ahorro", risk: "Muy bajo", color: "#10b981", desc: "Tu dinero disponible cuando quieras. Rinde poco, a veces menos que la inflación." },
@@ -29,6 +30,7 @@ export function InvertirTab({ sym }: { sym: string }) {
   const [monthly, setMonthly] = useState("");
   const [years, setYears] = useState("");
   const [shown, setShown] = useState(false);
+  const [tab, setTab] = useState<"bolsa" | "simulador" | "aprende">("bolsa");
   const num = (v: string) => Number(v.replace(/[^0-9.]/g, "")) || 0;
   const y = Math.min(50, num(years));
   const ready = (num(start) > 0 || num(monthly) > 0) && y > 0;
@@ -52,10 +54,22 @@ export function InvertirTab({ sym }: { sym: string }) {
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <div style={{ flex: 1 }}>
           <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Aprende a invertir</h2>
-          <p style={{ margin: "6px 0 0", fontSize: 14, lineHeight: 1.5, color: C.soft }}>Prueba cómo crece tu dinero con el tiempo, sin arriesgar nada.</p>
+          <p style={{ margin: "6px 0 0", fontSize: 14, lineHeight: 1.5, color: C.soft }}>Practica con dinero ficticio y compara opciones, sin arriesgar nada.</p>
         </div>
         <Moneda size={60} mood="pensando" />
       </div>
+
+      <div role="tablist" style={{ display: "flex", gap: 4, padding: 4, background: C.card, borderRadius: 14, marginTop: 14 }}>
+        {([["bolsa", "Bolsa"], ["simulador", "Simulador"], ["aprende", "Tipos"]] as const).map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+            style={{ flex: 1, padding: 10, borderRadius: 10, border: "none", cursor: "pointer", fontFamily: "Manrope, sans-serif", fontSize: 13, fontWeight: 800, background: tab === id ? C.violet : "transparent", color: tab === id ? "#fff" : C.soft }}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "bolsa" && <PaperTrading sym={sym} />}
+      {tab === "simulador" && (
 
       <div style={{ marginTop: 14, padding: 18, borderRadius: 18, background: C.card }}>
         <p style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>Simulador: compara tus opciones</p>
@@ -87,6 +101,8 @@ export function InvertirTab({ sym }: { sym: string }) {
         )}
       </div>
 
+      )}
+      {tab === "aprende" && (<>
       <p style={{ margin: "20px 0 4px", fontSize: 15, fontWeight: 800 }}>Tipos de inversión, de menor a mayor riesgo</p>
       <p style={{ margin: "0 0 6px", fontSize: 13, color: C.soft }}>Los nombres y las opciones cambian en cada país.</p>
       {TYPES.map(t => (
@@ -102,6 +118,7 @@ export function InvertirTab({ sym }: { sym: string }) {
       <div style={{ marginTop: 14, padding: "14px 16px", borderRadius: 16, background: "rgba(232,182,76,0.1)", fontSize: 13, lineHeight: 1.5, color: "#FDE9B8" }}>
         <b>Antes de invertir:</b> paga tus deudas con interés alto y arma un fondo de emergencia. Richy es una herramienta educativa: no recomienda productos ni reemplaza a un asesor financiero.
       </div>
+      </>)}
     </div>
   );
 }
