@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { crearCuenta, iniciarSesion, nubeActiva } from "./richy/nube/supabase";
 import { Moneda } from "./richy/Moneda";
 import { useProgress, currencySymbol, loadMovements, spentInWeek, money, todayKey, applyRecurring } from "./richy/store";
 import { StudyTab } from "./richy/study/StudyTab";
@@ -107,6 +108,7 @@ const currencyData: Record<string, { currency: string; income: string[]; savings
   "Honduras":             { currency: "HNL", income: ["Menos de L5.000", "L5.000 – L12.000", "L12.000 – L30.000", "L30.000 – L80.000", "Más de L80.000"], savings: ["Sin ahorros", "Menos de L8.000", "L8.000 – L50.000", "L50.000 – L200.000", "Más de L200.000"] },
   "Paraguay":             { currency: "PYG", income: ["Menos de ₲1.500.000", "₲1.500.000 – ₲3.500.000", "₲3.500.000 – ₲8.000.000", "₲8.000.000 – ₲20.000.000", "Más de ₲20.000.000"], savings: ["Sin ahorros", "Menos de ₲2.000.000", "₲2.000.000 – ₲15.000.000", "₲15.000.000 – ₲60.000.000", "Más de ₲60.000.000"] },
   "El Salvador":          { currency: "USD", income: ["Menos de $400", "$400 – $900", "$900 – $2.500", "$2.500 – $6.000", "Más de $6.000"], savings: ["Sin ahorros", "Menos de $500", "$500 – $5.000", "$5.000 – $20.000", "Más de $20.000"] },
+  "Guatemala":            { currency: "GTQ", income: ["Menos de Q3.000", "Q3.000 – Q7.000", "Q7.000 – Q15.000", "Q15.000 – Q40.000", "Más de Q40.000"], savings: ["Sin ahorros", "Menos de Q5.000", "Q5.000 – Q25.000", "Q25.000 – Q100.000", "Más de Q100.000"] },
   "Nicaragua":            { currency: "NIO", income: ["Menos de C$5.000", "C$5.000 – C$12.000", "C$12.000 – C$30.000", "C$30.000 – C$80.000", "Más de C$80.000"], savings: ["Sin ahorros", "Menos de C$8.000", "C$8.000 – C$50.000", "C$50.000 – C$200.000", "Más de C$200.000"] },
   "Costa Rica":           { currency: "CRC", income: ["Menos de ₡300.000", "₡300.000 – ₡700.000", "₡700.000 – ₡1.800.000", "₡1.800.000 – ₡5.000.000", "Más de ₡5.000.000"], savings: ["Sin ahorros", "Menos de ₡500.000", "₡500.000 – ₡4.000.000", "₡4.000.000 – ₡15.000.000", "Más de ₡15.000.000"] },
   "Panamá":               { currency: "PAB", income: ["Menos de $600", "$600 – $1.500", "$1.500 – $4.000", "$4.000 – $10.000", "Más de $10.000"], savings: ["Sin ahorros", "Menos de $1.000", "$1.000 – $8.000", "$8.000 – $40.000", "Más de $40.000"] },
@@ -379,7 +381,7 @@ const OB_BTN_BASE: React.CSSProperties = { width: "100%", height: "54px", border
 const OB_BOTTOM: React.CSSProperties = { flexShrink: 0, padding: "16px 20px", paddingBottom: "max(calc(env(safe-area-inset-bottom) + 28px), 36px)", background: "linear-gradient(to top,#06030f 65%,transparent)", position: "relative", zIndex: 1 };
 
 function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void }) {
-  type OBStep = "name" | "country" | "goals" | "experience" | "priority" | "account" | "register";
+  type OBStep = "name" | "country" | "goals" | "experience" | "priority" | "account" | "register" | "login";
   const [step, setStep] = useState<OBStep>("name");
   const [userName, setUserName] = useState("");
   const [country, setCountry] = useState("");
@@ -388,13 +390,16 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
   const [priority, setPriority] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authInfo, setAuthInfo] = useState("");
 
   const STEP_ORDER: OBStep[] = ["name", "country", "goals", "experience", "priority", "account"];
-  const STEP_NUM: Partial<Record<OBStep, number>> = { name: 1, country: 2, goals: 3, experience: 4, priority: 5, account: 6, register: 6 };
+  const STEP_NUM: Partial<Record<OBStep, number>> = { name: 1, country: 2, goals: 3, experience: 4, priority: 5, account: 6, register: 6, login: 6 };
   const TOTAL = 6;
 
   function goBack() {
-    if (step === "register") { setStep("account"); return; }
+    if (step === "register" || step === "login") { setAuthError(""); setAuthInfo(""); setStep("account"); return; }
     const i = STEP_ORDER.indexOf(step);
     if (i > 0) setStep(STEP_ORDER[i - 1]);
   }
@@ -414,6 +419,17 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
       savings: experience === "starting" ? "Sin ahorros" : "",
       problems: priority ? [problemsMap[priority] ?? priority] : ["noplan"],
     });
+  }
+
+  async function submitAuth(mode: "register" | "login") {
+    setAuthError(""); setAuthInfo(""); setAuthBusy(true);
+    const r = mode === "register"
+      ? await crearCuenta(regEmail.trim(), regPassword, userName.trim())
+      : await iniciarSesion(regEmail.trim(), regPassword);
+    setAuthBusy(false);
+    if (!r.ok) { setAuthError(r.error); return; }
+    if (mode === "register" && r.confirmar) { setAuthInfo("Te enviamos un correo para confirmar tu cuenta. Puedes seguir usando Richy mientras tanto."); setTimeout(finish, 2500); return; }
+    finish();
   }
 
   const n = STEP_NUM[step] ?? 0;
@@ -455,6 +471,7 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
   // ── Country ──
   if (step === "country") {
     const opts = [
+      { flag: "🇬🇹", label: "Guatemala", value: "Guatemala" },
       { flag: "🇳🇮", label: "Nicaragua", value: "Nicaragua" },
       { flag: "🇲🇽", label: "México", value: "México" },
       { flag: "🇨🇷", label: "Costa Rica", value: "Costa Rica" },
@@ -619,6 +636,11 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
                 <p style={{ fontSize: "0.8rem", color: "#9c8ab8" }}>Explora la app sin cuenta</p>
               </div>
             </button>
+            {nubeActiva && (
+              <button onClick={() => setStep("login")} style={{ background: "none", border: "none", color: "#a78bfa", fontSize: "0.9rem", fontWeight: 600, padding: "14px", cursor: "pointer" }}>
+                Ya tengo cuenta · Iniciar sesión
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -626,8 +648,9 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
   }
 
   // ── Register ──
-  if (step === "register") {
-    const valid = regEmail.includes("@") && regPassword.length >= 6;
+  if (step === "register" || step === "login") {
+    const isLogin = step === "login";
+    const valid = regEmail.includes("@") && regPassword.length >= 6 && !authBusy;
     const fields: { label: string; value: string; setter: (v: string) => void; type: string; placeholder: string }[] = [
       { label: "Correo electrónico", value: regEmail, setter: setRegEmail, type: "email", placeholder: "correo@ejemplo.com" },
       { label: "Contraseña", value: regPassword, setter: setRegPassword, type: "password", placeholder: "Mínimo 6 caracteres" },
@@ -637,8 +660,8 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
         <PawBackground />
         <OnboardHeader step={n} total={TOTAL} onBack={goBack} />
         <div className="flex-1 overflow-y-auto px-5 pt-6" style={{ scrollbarWidth: "none", position: "relative", zIndex: 1 }}>
-          <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.4px", marginBottom: "6px" }}>Crea tu cuenta, {userName.trim() || ""}.</h2>
-          <p style={{ fontSize: "0.85rem", color: "#9c8ab8", marginBottom: "28px" }}>Solo toma un momento.</p>
+          <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.4px", marginBottom: "6px" }}>{isLogin ? "Bienvenido de vuelta." : `Crea tu cuenta, ${userName.trim()}.`}</h2>
+          <p style={{ fontSize: "0.85rem", color: "#9c8ab8", marginBottom: "28px" }}>{isLogin ? "Entra con tu correo y contraseña." : "Solo toma un momento."}</p>
           <div style={{ display: "flex", flexDirection: "column", gap: "18px", paddingBottom: "120px" }}>
             {fields.map(f => (
               <div key={f.label}>
@@ -647,10 +670,12 @@ function Onboarding({ onComplete }: { onComplete: (data: OnboardingData) => void
                   style={{ width: "100%", height: "52px", borderRadius: "14px", padding: "0 16px", background: "rgba(255,255,255,0.05)", border: `1.5px solid ${f.value.length > 0 ? "rgba(109,40,217,0.5)" : "rgba(255,255,255,0.09)"}`, color: "#fff", fontSize: "0.95rem", outline: "none", caretColor: "#a78bfa", fontFamily: "'Manrope', sans-serif", boxSizing: "border-box" }} />
               </div>
             ))}
+            {authError && <p role="alert" style={{ fontSize: "0.85rem", color: "#fca5a5", background: "rgba(239,68,68,0.12)", borderRadius: "12px", padding: "12px 14px" }}>{authError}</p>}
+            {authInfo && <p style={{ fontSize: "0.85rem", color: "#86efac", background: "rgba(16,185,129,0.12)", borderRadius: "12px", padding: "12px 14px" }}>{authInfo}</p>}
           </div>
         </div>
         <div style={OB_BOTTOM}>
-          <button disabled={!valid} onClick={finish} style={{ ...OB_BTN_BASE, cursor: valid ? "pointer" : "default", background: valid ? "linear-gradient(135deg,#6d28d9,#7c3aed)" : "rgba(255,255,255,0.06)", opacity: valid ? 1 : 0.4, boxShadow: valid ? "0 4px 20px rgba(109,40,217,0.35)" : "none" }}>Crear cuenta</button>
+          <button disabled={!valid} onClick={() => submitAuth(isLogin ? "login" : "register")} style={{ ...OB_BTN_BASE, cursor: valid ? "pointer" : "default", background: valid ? "linear-gradient(135deg,#6d28d9,#7c3aed)" : "rgba(255,255,255,0.06)", opacity: valid ? 1 : 0.4, boxShadow: valid ? "0 4px 20px rgba(109,40,217,0.35)" : "none" }}>{authBusy ? "Un momento…" : isLogin ? "Iniciar sesión" : "Crear cuenta"}</button>
         </div>
       </div>
     );
